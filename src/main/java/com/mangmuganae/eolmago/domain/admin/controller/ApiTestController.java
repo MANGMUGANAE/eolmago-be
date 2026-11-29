@@ -16,10 +16,17 @@ public class ApiTestController {
 
   private final MallSearchClient mallSearchClient;
 
-  @GetMapping("/test/request")
-  public MallProductDto impersonatorRequestUrl(@RequestParam String keyword) {
+  @GetMapping("/test/request/elevenst")
+  public MallProductDto impersonatorRequestUrlElevenst(@RequestParam String keyword) {
     return mallSearchClient.searchElevenst(keyword);
   }
+
+  @GetMapping("/test/request/coupang")
+  public MallProductDto impersonatorRequestUrlCoupang(@RequestParam String keyword) {
+    return mallSearchClient.searchCoupang(keyword);
+  }
+
+
 
 
 }
