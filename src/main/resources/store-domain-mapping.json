@@ -39,5 +39,6 @@
   { "storeName": "LG전자", "hosts": ["lge.co.kr"] },
   { "storeName": "스팀", "hosts": ["store.steampowered.com"] },
   { "storeName": "배달의민족", "hosts": ["baemin.com"] },
-  { "storeName": "토스쇼핑", "hosts": ["toss.im"] }
+  { "storeName": "토스쇼핑", "hosts": ["toss.im"] },
+  { "storeName": "카카오 톡딜", "hosts": ["store.kakao.com"] }
 ]
