@@ -49,6 +49,23 @@
   .devbar { border-bottom: 1px solid #000; background: #eee; padding: 5px 8px; font-size: 11px; }
   .devbar input { display: inline-block; width: 140px; padding: 2px 4px; font-size: 11px; }
   .devbar button { padding: 2px 6px; font-size: 11px; }
+  .dim { display: none; position: absolute; inset: 0; background: rgba(0,0,0,.4); z-index: 5; }
+  .dim.on { display: block; }
+  .sheet { display: none; position: absolute; left: 0; bottom: 0; width: 100%; max-height: 62%;
+    background: #fff; border-top: 1px solid #000; z-index: 6; overflow: auto; }
+  .sheet.on { display: block; }
+  .sheet .handle { width: 40px; height: 3px; background: #999; margin: 8px auto 4px; }
+  .sheet .base { display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: #eee; border: 1px solid #000; margin: 8px 12px; padding: 10px; font-weight: bold; }
+  .mall { padding: 10px 12px; border-top: 1px solid #000; }
+  .mall .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .mall .head b { font-size: 14px; }
+  .mall .head a { color: #666; text-decoration: none; font-size: 12px; white-space: nowrap; }
+  .mall .item { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 6px; }
+  .mall .item .nm { color: #333; }
+  .mall .item .pr { font-weight: bold; white-space: nowrap; }
+  .mall .item .pr.up { color: #999; font-weight: normal; }
+  .linkbtn { border: 0; background: none; padding: 0; color: #666; }
 </style>
 </head>
 <body>
@@ -196,7 +213,7 @@
       <div style="font-size:16px; font-weight:bold; margin-top:4px" id="d-name"></div>
       <div class="row" style="justify-content:space-between; margin-top:4px">
         <div style="font-size:20px; font-weight:bold" id="d-price"></div>
-        <button class="off">시세확인</button>
+        <button class="linkbtn" onclick="openMarketSheet()">시세확인 &rsaquo;</button>
       </div>
     </div>
     <div class="pad" style="border-top:1px solid #000; border-bottom:1px solid #000">
@@ -226,6 +243,24 @@
     <div class="sec">댓글 <span id="d-commentcount"></span></div>
     <div id="d-comments"></div>
     <div class="pad"><button class="wide" onclick="writeComment(null)">댓글 작성</button></div>
+
+    <!-- 2-2-3 핫딜 상세 (시세확인) -->
+    <div class="dim" id="d-dim" onclick="closeMarketSheet()"></div>
+    <div class="sheet" id="d-sheet">
+      <div class="handle"></div>
+      <div class="base">
+        <span id="d-market-name"></span>
+        <span id="d-market-price"></span>
+      </div>
+      <div class="pad" style="padding-top:0">
+        <div class="row">
+          <input id="d-market-keyword" placeholder="시세 검색어">
+          <button onclick="loadMarketPrices()">재검색</button>
+          <button onclick="closeMarketSheet()">닫기</button>
+        </div>
+      </div>
+      <div id="d-market"></div>
+    </div>
   </div>
 
   <!-- 4-1 핫딜 공유 -->
@@ -514,6 +549,12 @@
     el('d-created').textContent = timeAgo(d.createdAt);
     el('d-view').textContent = d.viewCount;
 
+    closeMarketSheet();
+    el('d-market-keyword').value = d.productName || '';
+    el('d-market-name').textContent = d.productName || '-';
+    el('d-market-price').textContent = (d.productPrice || 0).toLocaleString() + '원';
+    el('d-market').innerHTML = '';
+
     el('d-content').textContent = d.content || '';
     el('d-link').textContent = d.purchaseLink || '';
     detailLink = d.purchaseLink || '';
@@ -536,6 +577,108 @@
   }
 
   var detailId = null;
+
+  function openMarketSheet() {
+    if (!detailId) return;
+    el('d-dim').classList.add('on');
+    el('d-sheet').classList.add('on');
+    if (!el('d-market').innerHTML) loadMarketPrices();
+  }
+
+  function closeMarketSheet() {
+    el('d-dim').classList.remove('on');
+    el('d-sheet').classList.remove('on');
+  }
+
+  async function loadMarketPrices() {
+    if (!detailId) return;
+    var keyword = el('d-market-keyword').value.trim();
+    if (!keyword) { alert('시세 검색어를 입력해 주세요.'); return; }
+
+    var box = el('d-market');
+    box.innerHTML = '<div class="pad muted">시세를 불러오는 중...</div>';
+
+    var r = await api('GET', '/api/v1/deal-posts/' + detailId
+      + '/market-prices?keyword=' + encodeURIComponent(keyword));
+    if (!r.ok) {
+      box.innerHTML = '';
+      box.appendChild(marketMessage(r.json ? r.json.message : '시세 조회에 실패했습니다.'));
+      return;
+    }
+
+    var d = r.json.data;
+    el('d-market-name').textContent = d.productName || '-';
+    el('d-market-price').textContent = (d.productPrice || 0).toLocaleString() + '원';
+
+    box.innerHTML = '';
+    if ((d.mallProducts || []).length === 0) {
+      box.appendChild(marketMessage('비교할 쇼핑몰 결과가 없습니다.'));
+      return;
+    }
+
+    d.mallProducts.forEach(function (m) {
+      box.appendChild(mallBlock(m, d.productPrice));
+    });
+  }
+
+  function marketMessage(text) {
+    var div = document.createElement('div');
+    div.className = 'pad muted';
+    div.textContent = text;
+    return div;
+  }
+
+  function mallBlock(m, basePrice) {
+    var wrap = document.createElement('div');
+    wrap.className = 'mall';
+
+    var head = document.createElement('div');
+    head.className = 'head';
+
+    var name = document.createElement('b');
+    name.textContent = m.mallName || '-';
+    head.appendChild(name);
+
+    if (m.searchUrl) {
+      var more = document.createElement('a');
+      more.href = m.searchUrl;
+      more.target = '_blank';
+      more.rel = 'noopener';
+      more.textContent = (m.mallName || '') + '에서 더보기 \u203A';
+      head.appendChild(more);
+    }
+    wrap.appendChild(head);
+
+    if ((m.products || []).length === 0) {
+      var none = document.createElement('div');
+      none.className = 'muted';
+      none.style.marginTop = '6px';
+      none.textContent = '검색 결과 없음';
+      wrap.appendChild(none);
+      return wrap;
+    }
+
+    m.products.forEach(function (p) {
+      var row = document.createElement('div');
+      row.className = 'item';
+
+      var nm = document.createElement('span');
+      nm.className = 'nm';
+      nm.textContent = p.name || '-';
+
+      var pr = document.createElement('span');
+      pr.className = 'pr';
+      pr.textContent = (p.price || 0).toLocaleString() + '원';
+      // 이 글보다 비싼 건 흐리게 둬서 더 싼 쪽이 먼저 보이게
+      if (basePrice != null && p.price != null && p.price > basePrice) pr.classList.add('up');
+
+      row.appendChild(nm);
+      row.appendChild(pr);
+      wrap.appendChild(row);
+    });
+
+    return wrap;
+  }
 
   async function react(kind) {
     if (!detailId) return;

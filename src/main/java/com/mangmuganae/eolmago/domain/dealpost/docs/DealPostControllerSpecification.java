@@ -3,6 +3,7 @@ package com.mangmuganae.eolmago.domain.dealpost.docs;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostDetailResponseDto;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostReactionResponse;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostDto;
+import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostMarketPriceResponse;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostSearchRequestDto;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostSearchResponseDto;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostUploadResponseDto;
@@ -1253,5 +1254,113 @@ public interface DealPostControllerSpecification {
   })
   ResponseDTO<DealPostVerificationResponseDto> verifyAdvertisement(Long dealPostId,
       CustomUserDetails userDetails);
+
+  @Operation(
+      summary = "핫딜 시세 조회",
+      description = """
+          핫딜 글에 등록된 상품의 시세를 다른 쇼핑몰에서 검색해 비교합니다.
+
+          productName 과 productPrice 는 핫딜 글에 등록된 상품명과 가격이며, 비교 기준이 됩니다.
+          mallProducts 에는 쇼핑몰별 검색 결과가 담깁니다.
+
+          mallName 은 쇼핑몰 이름, searchUrl 은 해당 쇼핑몰의 검색 페이지 주소로 '더보기' 링크에 사용하면 됩니다.
+          products 에는 그 쇼핑몰에서 찾은 상품명과 가격이 들어갑니다.
+          외부 쇼핑몰 검색에 실패했거나 결과가 없으면 products 는 null 로 내려가므로, searchUrl 만 노출하면 됩니다.
+
+          keyword 는 쇼핑몰에서 검색할 문구이며 필수입니다. 글의 상품명을 그대로 넘기거나, 사용자가 수정한 검색어를 넘길 수 있습니다.
+          외부 쇼핑몰을 실시간으로 조회하므로 일반 조회보다 응답이 느릴 수 있습니다.
+          """,
+      parameters = {
+          @Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "Bearer 액세스 토큰",
+              required = true, example = "Bearer eyJhbGciOiJIUzI1NiJ9..."),
+          @Parameter(in = ParameterIn.PATH, name = "dealPostId", description = "시세를 조회할 핫딜 글 ID",
+              required = true, example = "1"),
+          @Parameter(in = ParameterIn.QUERY, name = "keyword", description = "쇼핑몰에서 검색할 키워드",
+              required = true, example = "신라면 멀티팩 40개입")
+      })
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "200", description = "핫딜 시세 조회 성공",
+          useReturnTypeSchema = true,
+          content = @Content(
+              examples = @ExampleObject(
+                  name = "SuccessExample",
+                  value = """
+                      {
+                        "localDateTime": "2026-11-28T15:30:00.123",
+                        "responseCode": 200,
+                        "statusCode": "SUCCESS",
+                        "message": "시세 조회에 성공하였습니다.",
+                        "data": {
+                          "productName": "신라면 멀티팩 40개입",
+                          "productPrice": 25400,
+                          "mallProducts": [
+                            {
+                              "mallName": "쿠팡",
+                              "searchUrl": "https://www.coupang.com/np/search?q=신라면 멀티팩 40개입",
+                              "products": [
+                                {
+                                  "name": "농심 신라면 멀티팩 120g x 40개",
+                                  "price": 27900
+                                },
+                                {
+                                  "name": "신라면 멀티팩 40입 박스",
+                                  "price": 29800
+                                }
+                              ]
+                            },
+                            {
+                              "mallName": "11번가",
+                              "searchUrl": "https://search.11st.co.kr/Search.tmall?kwd=신라면 멀티팩 40개입",
+                              "products": null
+                            }
+                          ]
+                        }
+                      }
+                      """
+              ))),
+      @ApiResponse(responseCode = "401", description = "액세스 토큰이 없거나 유효하지 않음 (본문 responseCode 는 커스텀 코드 1001)",
+          content = @Content(schema = @Schema(implementation = ResponseDTO.class),
+              examples = @ExampleObject(
+                  name = "AccessTokenInvalidExample",
+                  value = """
+                      {
+                        "localDateTime": "2026-11-28T15:30:00.123",
+                        "responseCode": 1001,
+                        "statusCode": "ACCESS_TOKEN_INVALID",
+                        "message": "엑세스 토큰이 유효하지 않습니다.",
+                        "data": null
+                      }
+                      """
+              ))),
+      @ApiResponse(responseCode = "404", description = "핫딜 글을 찾을 수 없음",
+          content = @Content(schema = @Schema(implementation = ResponseDTO.class),
+              examples = @ExampleObject(
+                  name = "PostNotFoundExample",
+                  value = """
+                      {
+                        "localDateTime": "2026-11-28T15:30:00.123",
+                        "responseCode": 404,
+                        "statusCode": "POST_NOT_FOUND",
+                        "message": "해당 게시글을 찾을 수 없습니다.",
+                        "data": null
+                      }
+                      """
+              ))),
+      @ApiResponse(responseCode = "500", description = "서버 내부 오류",
+          content = @Content(schema = @Schema(implementation = ResponseDTO.class),
+              examples = @ExampleObject(
+                  name = "InternalServerErrorExample",
+                  value = """
+                      {
+                        "localDateTime": "2026-11-28T15:30:00.123",
+                        "responseCode": 500,
+                        "statusCode": "INTERNAL_SERVER_ERROR",
+                        "message": "서버 내부 오류가 발생했습니다.",
+                        "data": null
+                      }
+                      """
+              )))
+  })
+  ResponseDTO<DealPostMarketPriceResponse> getMarketPrices(Long dealPostId, String keyword);
 
 }

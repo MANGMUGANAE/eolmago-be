@@ -1,7 +1,9 @@
 package com.mangmuganae.eolmago.infra.mall.dto;
 
 import java.util.List;
+import lombok.Getter;
 
+@Getter
 public class MallProductDto {
   private final String mallName;        // 쇼핑몰 명
   private final String searchUrl;       // 검색 페이지 URL ('더보기'용)

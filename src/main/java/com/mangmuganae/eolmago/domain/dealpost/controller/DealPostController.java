@@ -3,6 +3,7 @@ package com.mangmuganae.eolmago.domain.dealpost.controller;
 import com.mangmuganae.eolmago.domain.dealpost.docs.DealPostControllerSpecification;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostDetailResponseDto;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostDto;
+import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostMarketPriceResponse;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostReactionResponse;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostSearchRequestDto;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostSearchResponseDto;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -31,6 +33,15 @@ import org.springframework.web.multipart.MultipartFile;
 public class DealPostController implements DealPostControllerSpecification {
 
   private final DealPostService dealPostService;
+
+  @Override
+  @GetMapping("/{dealPostId}/market-prices")
+  public ResponseDTO<DealPostMarketPriceResponse> getMarketPrices(
+      @PathVariable Long dealPostId,
+      @RequestParam String keyword) {
+    DealPostMarketPriceResponse dealPostMarketPriceResponse = dealPostService.getMarketPrices(dealPostId, keyword);
+    return ResponseDTO.of(dealPostMarketPriceResponse, "시세 조회에 성공하였습니다.");
+  }
 
   @Override
   @PostMapping("/{dealPostId}/like")

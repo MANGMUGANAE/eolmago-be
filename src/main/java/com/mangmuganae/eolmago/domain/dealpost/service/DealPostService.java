@@ -11,6 +11,7 @@ import com.mangmuganae.eolmago.domain.dealpost.constant.AffiliateLinkPattern;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostCommentResponseDto;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostDetailResponseDto;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostDto;
+import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostMarketPriceResponse;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostPreivewResponseDto;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostReactionResponse;
 import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostSearchRequestDto;
@@ -47,6 +48,8 @@ import com.mangmuganae.eolmago.global.exception.ErrorCode;
 import com.mangmuganae.eolmago.global.security.exception.UserNotFoundException;
 import com.mangmuganae.eolmago.infra.impersonator.ImpersonatorUtil;
 import com.mangmuganae.eolmago.infra.lamda.LamdaUtil;
+import com.mangmuganae.eolmago.infra.mall.MallSearchClient;
+import com.mangmuganae.eolmago.infra.mall.dto.MallProductDto;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -109,6 +112,8 @@ public class DealPostService {
   private final FileStorage fileStorage;
   private final ImpersonatorUtil impersonatorUtil;
   private final LamdaUtil lamdaUtil;
+
+  private final MallSearchClient mallSearchClient;
 
   private final NotificationWaitingManage notificationWaitingManage;
 
@@ -600,5 +605,15 @@ public class DealPostService {
   }
 
 
+  public DealPostMarketPriceResponse getMarketPrices(Long dealPostId, String keyword) {
 
+    DealPost dealPost = dealPostRepository.findById(dealPostId).orElseThrow(
+        () -> new DealPostNotFoundException(ErrorCode.POST_NOT_FOUND)
+    );
+
+    List<MallProductDto> mallProducts = mallSearchClient.searchProduct(keyword, dealPost);
+
+    return DealPostMarketPriceResponse.createByDealPostAndMallProducts(dealPost, mallProducts);
+
+  }
 }
