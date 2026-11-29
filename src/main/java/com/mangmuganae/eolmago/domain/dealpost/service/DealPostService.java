@@ -611,7 +611,7 @@ public class DealPostService {
         () -> new DealPostNotFoundException(ErrorCode.POST_NOT_FOUND)
     );
 
-    List<MallProductDto> mallProducts = mallSearchClient.searchProduct(dealPost.getProductName(), dealPost);
+    List<MallProductDto> mallProducts = mallSearchClient.searchProduct(dealPost);
 
     return DealPostMarketPriceResponse.createByDealPostAndMallProducts(dealPost, mallProducts);
 

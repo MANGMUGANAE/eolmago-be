@@ -47,9 +47,19 @@ public class MallSearchClient {
     }
   }
 
-  public List<MallProductDto> searchProduct(String keyword, DealPost dealPost) {
+
+  public List<MallProductDto> searchProduct(DealPost dealPost) {
 
     Integer basePrice = dealPost.getProductPrice();
+
+    String keyword = dealPost.getProductName();
+
+    // 키워드 핵심 토큰 (숫자 포함 토큰과 1글자 토큰은 제외)
+    List<String> tokens = Arrays.stream(keyword.toLowerCase().split("[^0-9a-z가-힣]+"))
+        .filter(t -> t.length() >= 2)
+        .filter(t -> !t.matches(".*\\d.*"))
+        .distinct()
+        .toList();
 
     List<MallProductDto> results = Stream.of(
             searchElevenst(keyword),
@@ -71,17 +81,22 @@ public class MallSearchClient {
         continue;
       }
 
-      // 기준가가 없으면 정렬 없이 그대로 추가
-      if (basePrice == null) {
-        mallProductDtos.add(dto);
+      // 키워드와 관련 없는 상품 제외
+      List<MallProductDto.Product> relevant = products.stream()
+          .filter(p -> isRelevant(p.getName(), tokens))
+          .toList();
+
+      if (relevant.isEmpty()) {
         continue;
       }
 
-      List<MallProductDto.Product> sorted = products.stream()
-          .filter(p -> p.getPrice() != null)
-          .sorted(Comparator.comparingLong(p -> Math.abs(p.getPrice() - basePrice)))
-          .limit(3)
-          .toList();
+      List<MallProductDto.Product> sorted = (basePrice == null)
+          ? relevant.stream().limit(3).toList()
+          : relevant.stream()
+              .filter(p -> p.getPrice() != null)
+              .sorted(Comparator.comparingLong(p -> Math.abs(p.getPrice() - basePrice)))
+              .limit(3)
+              .toList();
 
       // 가격 있는 상품이 하나도 없으면 제외
       if (sorted.isEmpty()) {
@@ -97,6 +112,18 @@ public class MallSearchClient {
 
     return mallProductDtos;
   }
+
+  private boolean isRelevant(String title, List<String> tokens) {
+    if (title == null) return false;
+    if (tokens.isEmpty()) return true;
+
+    // 상품명에서 공백, 특수문자 제거 ("멀티 비타민"도 "멀티비타민"과 매칭)
+    String normalized = title.toLowerCase().replaceAll("[^0-9a-z가-힣]", "");
+
+    long matched = tokens.stream().filter(normalized::contains).count();
+    return matched * 2 >= tokens.size(); // 토큰의 50% 이상 포함
+  }
+
 
   public MallProductDto searchAliExpress(String keyword) {
     String path = Arrays.stream(keyword.trim().split("\\s+"))
