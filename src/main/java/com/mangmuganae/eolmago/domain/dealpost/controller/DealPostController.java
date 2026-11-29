@@ -36,10 +36,8 @@ public class DealPostController implements DealPostControllerSpecification {
 
   @Override
   @GetMapping("/{dealPostId}/market-prices")
-  public ResponseDTO<DealPostMarketPriceResponse> getMarketPrices(
-      @PathVariable Long dealPostId,
-      @RequestParam String keyword) {
-    DealPostMarketPriceResponse dealPostMarketPriceResponse = dealPostService.getMarketPrices(dealPostId, keyword);
+  public ResponseDTO<DealPostMarketPriceResponse> getMarketPrices(@PathVariable Long dealPostId) {
+    DealPostMarketPriceResponse dealPostMarketPriceResponse = dealPostService.getMarketPrices(dealPostId);
     return ResponseDTO.of(dealPostMarketPriceResponse, "시세 조회에 성공하였습니다.");
   }
 

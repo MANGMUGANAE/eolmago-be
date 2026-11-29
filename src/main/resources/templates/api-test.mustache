@@ -254,8 +254,7 @@
       </div>
       <div class="pad" style="padding-top:0">
         <div class="row">
-          <input id="d-market-keyword" placeholder="시세 검색어">
-          <button onclick="loadMarketPrices()">재검색</button>
+          <button onclick="loadMarketPrices()">새로고침</button>
           <button onclick="closeMarketSheet()">닫기</button>
         </div>
       </div>
@@ -550,7 +549,6 @@
     el('d-view').textContent = d.viewCount;
 
     closeMarketSheet();
-    el('d-market-keyword').value = d.productName || '';
     el('d-market-name').textContent = d.productName || '-';
     el('d-market-price').textContent = (d.productPrice || 0).toLocaleString() + '원';
     el('d-market').innerHTML = '';
@@ -592,14 +590,10 @@
 
   async function loadMarketPrices() {
     if (!detailId) return;
-    var keyword = el('d-market-keyword').value.trim();
-    if (!keyword) { alert('시세 검색어를 입력해 주세요.'); return; }
-
     var box = el('d-market');
     box.innerHTML = '<div class="pad muted">시세를 불러오는 중...</div>';
 
-    var r = await api('GET', '/api/v1/deal-posts/' + detailId
-      + '/market-prices?keyword=' + encodeURIComponent(keyword));
+    var r = await api('GET', '/api/v1/deal-posts/' + detailId + '/market-prices');
     if (!r.ok) {
       box.innerHTML = '';
       box.appendChild(marketMessage(r.json ? r.json.message : '시세 조회에 실패했습니다.'));

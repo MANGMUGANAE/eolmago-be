@@ -605,13 +605,13 @@ public class DealPostService {
   }
 
 
-  public DealPostMarketPriceResponse getMarketPrices(Long dealPostId, String keyword) {
+  public DealPostMarketPriceResponse getMarketPrices(Long dealPostId) {
 
     DealPost dealPost = dealPostRepository.findById(dealPostId).orElseThrow(
         () -> new DealPostNotFoundException(ErrorCode.POST_NOT_FOUND)
     );
 
-    List<MallProductDto> mallProducts = mallSearchClient.searchProduct(keyword, dealPost);
+    List<MallProductDto> mallProducts = mallSearchClient.searchProduct(dealPost.getProductName(), dealPost);
 
     return DealPostMarketPriceResponse.createByDealPostAndMallProducts(dealPost, mallProducts);
 

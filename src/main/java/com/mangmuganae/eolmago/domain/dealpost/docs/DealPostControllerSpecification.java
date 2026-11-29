@@ -1267,16 +1267,14 @@ public interface DealPostControllerSpecification {
           products 에는 그 쇼핑몰에서 찾은 상품명과 가격이 들어갑니다.
           외부 쇼핑몰 검색에 실패했거나 결과가 없으면 products 는 null 로 내려가므로, searchUrl 만 노출하면 됩니다.
 
-          keyword 는 쇼핑몰에서 검색할 문구이며 필수입니다. 글의 상품명을 그대로 넘기거나, 사용자가 수정한 검색어를 넘길 수 있습니다.
+          검색어는 핫딜 글에 등록된 상품명(productName)으로 서버가 직접 사용하므로 따로 넘기지 않습니다.
           외부 쇼핑몰을 실시간으로 조회하므로 일반 조회보다 응답이 느릴 수 있습니다.
           """,
       parameters = {
           @Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "Bearer 액세스 토큰",
               required = true, example = "Bearer eyJhbGciOiJIUzI1NiJ9..."),
           @Parameter(in = ParameterIn.PATH, name = "dealPostId", description = "시세를 조회할 핫딜 글 ID",
-              required = true, example = "1"),
-          @Parameter(in = ParameterIn.QUERY, name = "keyword", description = "쇼핑몰에서 검색할 키워드",
-              required = true, example = "신라면 멀티팩 40개입")
+              required = true, example = "1")
       })
   @ApiResponses(value = {
       @ApiResponse(responseCode = "200", description = "핫딜 시세 조회 성공",
@@ -1361,6 +1359,6 @@ public interface DealPostControllerSpecification {
                       """
               )))
   })
-  ResponseDTO<DealPostMarketPriceResponse> getMarketPrices(Long dealPostId, String keyword);
+  ResponseDTO<DealPostMarketPriceResponse> getMarketPrices(Long dealPostId);
 
 }
