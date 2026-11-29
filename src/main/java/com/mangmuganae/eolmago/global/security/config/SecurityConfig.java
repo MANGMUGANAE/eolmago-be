@@ -55,7 +55,7 @@ public class SecurityConfig {
                 "/oauth2/**",
                 "/login/**",
                 "/files/**",
-                "/test"
+                "/test/**"
             ).permitAll()
             .anyRequest().authenticated()
         )

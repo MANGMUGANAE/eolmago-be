@@ -1,5 +1,6 @@
 package com.mangmuganae.eolmago.domain.admin.controller;
 
+import com.mangmuganae.eolmago.infra.impersonator.ImpersonatorUtil;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 
@@ -14,4 +15,5 @@ public class ApiTestPageController {
   public String apiTestPage() {
     return "api-test";
   }
+
 }
