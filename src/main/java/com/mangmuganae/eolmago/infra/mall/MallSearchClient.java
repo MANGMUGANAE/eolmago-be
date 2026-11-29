@@ -121,7 +121,7 @@ public class MallSearchClient {
     String normalized = title.toLowerCase().replaceAll("[^0-9a-z가-힣]", "");
 
     long matched = tokens.stream().filter(normalized::contains).count();
-    return matched * 2 >= tokens.size(); // 토큰의 50% 이상 포함
+    return matched * 10 >= tokens.size() * 3L; // 토큰의 30% 이상 포함
   }
 
 
