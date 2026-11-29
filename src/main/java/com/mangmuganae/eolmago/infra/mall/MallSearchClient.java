@@ -8,11 +8,13 @@ import com.mangmuganae.eolmago.infra.httpclient.HttpRequestFetcher;
 import com.mangmuganae.eolmago.infra.impersonator.ImpersonatorUtil;
 import com.mangmuganae.eolmago.infra.mall.dto.MallProductDto;
 import com.mangmuganae.eolmago.infra.mall.dto.MallProductDto.Product;
+import java.awt.image.Kernel;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -47,7 +49,8 @@ public class MallSearchClient {
 
     List<MallProductDto> results = List.of(
         searchElevenst(keyword),
-        searchAuction(keyword)
+        searchLotteOn(keyword),
+        searchHimart(keyword)
     );
 
     List<MallProductDto> mallProductDtos = new ArrayList<>();
@@ -76,6 +79,146 @@ public class MallSearchClient {
 
     return mallProductDtos;
   }
+
+  public MallProductDto searchHimart(String keyword) {
+    String encoded = URLEncoder.encode(keyword, StandardCharsets.UTF_8).replace("+", "%20");
+
+    String apiUrl = "https://www.e-himart.co.kr/app/api/new/display-service/v2/module/nativeTotalSearch"
+        + "?dispNo=10014993&conts=5&query=" + encoded + "&correctionYn=N";
+    String searchUrl = "https://www.e-himart.co.kr/app/search/totalSearch?query=" + encoded;
+
+    List<MallProductDto.Product> products = new ArrayList<>();
+
+    try {
+      String json = impersonatorUtil.requestUrl(apiUrl);
+      JsonNode root = objectMapper.readTree(json);
+
+      JsonNode productArray = null;
+      Iterator<JsonNode> modules = root.path("moduleMap").elements();
+      while (modules.hasNext()) {
+        JsonNode module = modules.next();
+        if ("HMG_SCH_KWD_01".equals(module.path("meta").path("mdlId").asText())) {
+          productArray = module.path("product");
+          break;
+        }
+      }
+
+      if (productArray != null && productArray.isArray()) {
+        Set<String> seen = new HashSet<>();
+
+        for (JsonNode item : productArray) {
+          JsonNode citrus = item.path("citrusInfo");
+          JsonNode ad = item.path("tagList").path("ad");
+          if (!(citrus.isNull() || citrus.isMissingNode())) continue;
+          if (!(ad.isNull() || ad.isMissingNode())) continue;
+
+          String goodsNo = item.path("goodsNo").asText("");
+          if (goodsNo.isEmpty() || !seen.add(goodsNo)) continue;
+
+          String title = item.path("goodsNm").asText("");
+          if (title.isEmpty()) continue;
+
+          JsonNode priceInfo = item.path("priceInfo");
+          long price = priceInfo.path("dscntSalePrc").asLong(0);
+          if (price <= 0) {
+            price = priceInfo.path("salePrc").asLong(0);
+          }
+          if (price <= 0) continue;
+
+          products.add(new MallProductDto.Product(title, price));
+        }
+      }
+    } catch (Exception e) {
+      log.warn("하이마트 검색 실패: keyword={}", keyword, e);
+    }
+
+    return new MallProductDto("하이마트", searchUrl, products.isEmpty() ? null : products);
+  }
+
+
+  public MallProductDto searchLotteOn(String keyword) {
+    String mallName = "롯데ON";
+    String encoded = URLEncoder.encode(keyword, StandardCharsets.UTF_8).replace("+", "%20");
+    String searchUrl = "https://www.lotteon.com/csearch/search/search?render=search&platform=pc&q="
+        + encoded + "&mallId=1&sort=ranking";
+
+    List<Product> products = new ArrayList<>();
+    Set<String> seenIds = new HashSet<>();
+
+    String html = impersonatorUtil.requestUrl(searchUrl);
+    if (html != null) {
+      int keyIdx = html.indexOf("initialData:");
+      int start = keyIdx < 0 ? -1 : html.indexOf('[', keyIdx);
+
+      // initialData 배열의 끝 위치 찾기 (문자열 안의 괄호는 무시)
+      int end = -1;
+      if (start >= 0) {
+        int depth = 0;
+        boolean inString = false;
+        boolean escaped = false;
+        for (int i = start; i < html.length(); i++) {
+          char c = html.charAt(i);
+          if (inString) {
+            if (escaped) {
+              escaped = false;
+            } else if (c == '\\') {
+              escaped = true;
+            } else if (c == '"') {
+              inString = false;
+            }
+            continue;
+          }
+          if (c == '"') {
+            inString = true;
+          } else if (c == '[') {
+            depth++;
+          } else if (c == ']') {
+            depth--;
+            if (depth == 0) {
+              end = i;
+              break;
+            }
+          }
+        }
+      }
+
+      if (end > start) {
+        try {
+          JsonNode items = objectMapper.readTree(html.substring(start, end + 1));
+
+          for (JsonNode item : items) {
+            // 광고 제외
+            boolean isAd = !item.path("adClickUrl").asText("").isEmpty()
+                || !"n".equals(item.path("gaData").path("ad").asText("n"));
+            if (isAd) {
+              continue;
+            }
+
+            String id = item.path("pdId").asText(null);
+            String title = item.path("pdName").asText(null);
+            String priceText = item.path("priceInfo").path("finalPrice").asText("");
+            String digits = priceText.replaceAll("[^0-9]", "");
+
+            if (id == null || title == null || digits.isEmpty()) {
+              continue;
+            }
+
+            // 같은 상품 중복 제거
+            if (seenIds.add(id)) {
+              products.add(new MallProductDto.Product(title, Long.parseLong(digits)));
+            }
+          }
+        } catch (JsonProcessingException e) {
+          // 파싱 실패 시 상품 없음으로 처리
+        }
+      }
+    }
+
+    return new MallProductDto(mallName, searchUrl, products.isEmpty() ? null : products);
+  }
+
+
+
 
   public MallProductDto searchAuction(String keyword) {
     String mallName = "옥션";
