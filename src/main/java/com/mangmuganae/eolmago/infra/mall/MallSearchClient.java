@@ -105,7 +105,7 @@ public class MallSearchClient {
     String searchUrl = "https://ko.aliexpress.com/w/wholesale-" + path + ".html";
 
     try {
-      String html = httpRequestFetcher.fetch(searchUrl);
+      String html = impersonatorUtil.requestUrl(searchUrl);
       if (html == null) {
         return new MallProductDto("알리익스프레스", searchUrl, null);
       }
