@@ -16,7 +16,9 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -47,19 +49,27 @@ public class MallSearchClient {
 
     Integer basePrice = dealPost.getProductPrice();
 
-    List<MallProductDto> results = List.of(
-        searchElevenst(keyword),
-        searchLotteOn(keyword),
-        searchHimart(keyword)
-    );
+    List<MallProductDto> results = Stream.of(
+            searchElevenst(keyword),
+            searchLotteOn(keyword),
+            searchHimart(keyword),
+            searchSsg(keyword)
+        )
+        .filter(Objects::nonNull)
+        .toList();
 
     List<MallProductDto> mallProductDtos = new ArrayList<>();
 
     for (MallProductDto dto : results) {
       List<MallProductDto.Product> products = dto.getProducts();
 
-      // 상품이 없거나 기준가가 없으면 그대로 추가
-      if (products == null || basePrice == null) {
+      // 검색 결과가 없으면 제외
+      if (products == null || products.isEmpty()) {
+        continue;
+      }
+
+      // 기준가가 없으면 정렬 없이 그대로 추가
+      if (basePrice == null) {
         mallProductDtos.add(dto);
         continue;
       }
@@ -70,15 +80,89 @@ public class MallSearchClient {
           .limit(5)
           .toList();
 
+      // 가격 있는 상품이 하나도 없으면 제외
+      if (sorted.isEmpty()) {
+        continue;
+      }
+
       mallProductDtos.add(new MallProductDto(
           dto.getMallName(),
           dto.getSearchUrl(),
-          sorted.isEmpty() ? null : sorted
+          sorted
       ));
     }
 
     return mallProductDtos;
   }
+
+
+  public MallProductDto searchSsg(String keyword) {
+    String encoded = URLEncoder.encode(keyword, StandardCharsets.UTF_8).replace("+", "%20");
+    String searchUrl = "https://www.ssg.com/search.ssg?query=" + encoded;
+
+    List<MallProductDto.Product> products = new ArrayList<>();
+
+    try {
+      String html = impersonatorUtil.requestUrl(searchUrl);
+
+      int tagStart = html.indexOf("<script id=\"__NEXT_DATA__\"");
+      if (tagStart < 0) {
+        return new MallProductDto("SSG닷컴", searchUrl, null);
+      }
+      int jsonStart = html.indexOf('>', tagStart) + 1;
+      int jsonEnd = html.indexOf("</script>", jsonStart);
+      if (jsonStart <= 0 || jsonEnd < 0) {
+        return new MallProductDto("SSG닷컴", searchUrl, null);
+      }
+
+      JsonNode root = objectMapper.readTree(html.substring(jsonStart, jsonEnd));
+      JsonNode queries = root.path("props").path("pageProps")
+          .path("dehydratedState").path("queries");
+
+      Set<String> seen = new HashSet<>();
+
+      for (JsonNode query : queries) {
+        if (!"fetchSearchItemListArea".equals(query.path("queryKey").path(1).asText())) {
+          continue;
+        }
+
+        for (JsonNode area : query.path("state").path("data").path("areaList")) {
+          if (!"ITEM_UNIT_LIST".equals(area.path("unitType").asText())) {
+            continue;
+          }
+
+          for (JsonNode item : area.path("dataList")) {
+            // 광고 상품 제외 (샘플엔 광고가 없어 미검증)
+            if ("Y".equals(item.path("adpay").path("advertYn").asText())) continue;
+            if ("Y".equals(item.path("reactingDetail").path("advert_yn").asText())) continue;
+
+            String itemId = item.path("itemId").asText("");
+            if (itemId.isEmpty() || !seen.add(itemId)) continue;
+
+            String title = item.path("itemName").asText("");
+            if (title.isEmpty()) continue;
+
+            String raw = item.path("priceInfo").path("rawPrimaryPrice").asText("")
+                .replaceAll("[^0-9]", "");
+            long price = raw.isEmpty() ? 0L : Long.parseLong(raw);
+            if (price <= 0) {
+              price = item.path("reactingDetail").path("mkt_info")
+                  .path("lwst_sellprc").asLong(0);
+            }
+            if (price <= 0) continue;
+
+            products.add(new MallProductDto.Product(title, price));
+          }
+        }
+        break;
+      }
+    } catch (Exception e) {
+      log.warn("SSG닷컴 검색 실패: keyword={}", keyword, e);
+    }
+
+    return new MallProductDto("SSG닷컴", searchUrl, products.isEmpty() ? null : products);
+  }
+
 
   public MallProductDto searchHimart(String keyword) {
     String encoded = URLEncoder.encode(keyword, StandardCharsets.UTF_8).replace("+", "%20");
