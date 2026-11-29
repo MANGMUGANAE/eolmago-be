@@ -12,12 +12,14 @@ import java.awt.image.Kernel;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +55,8 @@ public class MallSearchClient {
             searchElevenst(keyword),
             searchLotteOn(keyword),
             searchHimart(keyword),
-            searchSsg(keyword)
+            searchSsg(keyword),
+            searchAliExpress(keyword)
         )
         .filter(Objects::nonNull)
         .toList();
@@ -77,7 +80,7 @@ public class MallSearchClient {
       List<MallProductDto.Product> sorted = products.stream()
           .filter(p -> p.getPrice() != null)
           .sorted(Comparator.comparingLong(p -> Math.abs(p.getPrice() - basePrice)))
-          .limit(5)
+          .limit(3)
           .toList();
 
       // 가격 있는 상품이 하나도 없으면 제외
@@ -93,6 +96,83 @@ public class MallSearchClient {
     }
 
     return mallProductDtos;
+  }
+
+  public MallProductDto searchAliExpress(String keyword) {
+    String path = Arrays.stream(keyword.trim().split("\\s+"))
+        .map(t -> URLEncoder.encode(t, StandardCharsets.UTF_8))
+        .collect(Collectors.joining("-"));
+    String searchUrl = "https://ko.aliexpress.com/w/wholesale-" + path + ".html";
+
+    try {
+      String html = httpRequestFetcher.fetch(searchUrl);
+      if (html == null) {
+        return new MallProductDto("알리익스프레스", searchUrl, null);
+      }
+
+      int itemListIdx = html.indexOf("\"itemList\"");
+      int contentIdx = itemListIdx < 0 ? -1 : html.indexOf("\"content\"", itemListIdx);
+      int arrStart = contentIdx < 0 ? -1 : html.indexOf('[', contentIdx);
+      if (arrStart < 0) {
+        return new MallProductDto("알리익스프레스", searchUrl, null);
+      }
+
+      // content 배열 끝 찾기 (문자열 내부 괄호 무시)
+      int depth = 0;
+      int arrEnd = -1;
+      boolean inStr = false;
+      for (int i = arrStart; i < html.length(); i++) {
+        char c = html.charAt(i);
+        if (inStr) {
+          if (c == '\\') i++;
+          else if (c == '"') inStr = false;
+          continue;
+        }
+        if (c == '"') inStr = true;
+        else if (c == '[' || c == '{') depth++;
+        else if (c == ']' || c == '}') {
+          if (--depth == 0) {
+            arrEnd = i;
+            break;
+          }
+        }
+      }
+      if (arrEnd < 0) {
+        return new MallProductDto("알리익스프레스", searchUrl, null);
+      }
+
+      JsonNode items = objectMapper.readTree(html.substring(arrStart, arrEnd + 1));
+      Set<String> seen = new HashSet<>();
+      List<MallProductDto.Product> products = new ArrayList<>();
+
+      for (JsonNode item : items) {
+        if (!"natural".equals(item.path("productType").asText())) continue;
+
+        String productId = item.path("productId").asText(null);
+        if (productId == null || !seen.add(productId)) continue;
+
+        String title = item.path("title").path("displayTitle").asText(null);
+        if (title == null || title.isBlank()) continue;
+
+        JsonNode prices = item.path("prices");
+        JsonNode sale = prices.path("salePrice");
+        if (!"KRW".equals(sale.path("currencyCode").asText("KRW"))) continue;
+
+        Long price = sale.path("minPrice").isNumber()
+            ? sale.path("minPrice").asLong()
+            : prices.path("originalPrice").path("minPrice").isNumber()
+                ? prices.path("originalPrice").path("minPrice").asLong()
+                : null;
+
+        String link = "https://ko.aliexpress.com/item/" + productId + ".html";
+        products.add(new MallProductDto.Product(title, price));
+      }
+
+      return new MallProductDto("알리익스프레스", searchUrl, products.isEmpty() ? null : products);
+    } catch (Exception e) {
+      log.warn("AliExpress search failed. keyword={}", keyword, e);
+      return new MallProductDto("알리익스프레스", searchUrl, null);
+    }
   }
 
 
