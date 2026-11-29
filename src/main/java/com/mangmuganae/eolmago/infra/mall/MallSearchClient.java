@@ -71,6 +71,11 @@ public class MallSearchClient {
         .filter(Objects::nonNull)
         .toList();
 
+    // 1순위: 키워드 일치도 높은 순
+    Comparator<MallProductDto.Product> bySimilarity =
+        Comparator.comparingDouble((MallProductDto.Product p) -> relevanceScore(p.getName(), tokens))
+            .reversed();
+
     List<MallProductDto> mallProductDtos = new ArrayList<>();
 
     for (MallProductDto dto : results) {
@@ -81,9 +86,9 @@ public class MallSearchClient {
         continue;
       }
 
-      // 키워드와 관련 없는 상품 제외
+      // 키워드와 관련 없는 상품 제외 (30% 미만)
       List<MallProductDto.Product> relevant = products.stream()
-          .filter(p -> isRelevant(p.getName(), tokens))
+          .filter(p -> relevanceScore(p.getName(), tokens) >= 0.3)
           .toList();
 
       if (relevant.isEmpty()) {
@@ -91,10 +96,14 @@ public class MallSearchClient {
       }
 
       List<MallProductDto.Product> sorted = (basePrice == null)
-          ? relevant.stream().limit(3).toList()
+          ? relevant.stream()
+          .sorted(bySimilarity)
+          .limit(3)
+          .toList()
           : relevant.stream()
               .filter(p -> p.getPrice() != null)
-              .sorted(Comparator.comparingLong(p -> Math.abs(p.getPrice() - basePrice)))
+              // 2순위: 일치도가 같으면 기준가와 가까운 순
+              .sorted(bySimilarity.thenComparingLong(p -> Math.abs(p.getPrice() - basePrice)))
               .limit(3)
               .toList();
 
@@ -113,15 +122,15 @@ public class MallSearchClient {
     return mallProductDtos;
   }
 
-  private boolean isRelevant(String title, List<String> tokens) {
-    if (title == null) return false;
-    if (tokens.isEmpty()) return true;
+  private double relevanceScore(String title, List<String> tokens) {
+    if (title == null) return 0;
+    if (tokens.isEmpty()) return 1;
 
     // 상품명에서 공백, 특수문자 제거 ("멀티 비타민"도 "멀티비타민"과 매칭)
     String normalized = title.toLowerCase().replaceAll("[^0-9a-z가-힣]", "");
 
     long matched = tokens.stream().filter(normalized::contains).count();
-    return matched * 10 >= tokens.size() * 3L; // 토큰의 30% 이상 포함
+    return (double) matched / tokens.size();
   }
 
 
