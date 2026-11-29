@@ -7,6 +7,7 @@ import com.mangmuganae.eolmago.domain.notification.entity.Notification;
 import com.mangmuganae.eolmago.domain.store.entity.Store;
 import com.mangmuganae.eolmago.domain.user.entity.User;
 import com.mangmuganae.eolmago.global.common.entity.BaseEntity;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -36,8 +37,11 @@ public class DealPost extends BaseEntity {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
+  @Column(name = "purchase_link", length = 2048)
   private String purchaseLink;
+
   private String productName;
+
   private Integer productPrice;
 
   @Lob
