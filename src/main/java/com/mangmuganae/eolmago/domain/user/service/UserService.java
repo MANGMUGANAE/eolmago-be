@@ -1,8 +1,10 @@
 package com.mangmuganae.eolmago.domain.user.service;
 
+import com.mangmuganae.eolmago.domain.dealpost.dto.DealPostDto;
 import com.mangmuganae.eolmago.domain.imagefile.entity.ImageFile;
 import com.mangmuganae.eolmago.domain.imagefile.repository.ImageFileRepository;
 import com.mangmuganae.eolmago.domain.user.dto.SignupRequest;
+import com.mangmuganae.eolmago.domain.user.dto.UserDto;
 import com.mangmuganae.eolmago.domain.user.entity.User;
 import com.mangmuganae.eolmago.domain.user.exception.NicknameRequiredException;
 import com.mangmuganae.eolmago.domain.user.repository.UserRepository;
@@ -59,5 +61,16 @@ public class UserService {
    */
   private boolean hasFile(MultipartFile file) {
     return file != null && !file.isEmpty();
+  }
+
+  @Transactional(readOnly = true)
+  public UserDto me(String uuid) {
+
+    User user = userRepository.findByUuid(uuid).orElseThrow(
+        () -> new UserNotFoundException(ErrorCode.USER_NOT_FOUND)
+    );
+
+    return UserDto.createByUser(user);
+
   }
 }

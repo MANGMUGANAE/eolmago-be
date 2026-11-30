@@ -1,6 +1,7 @@
 package com.mangmuganae.eolmago.domain.user.docs;
 
 import com.mangmuganae.eolmago.domain.user.dto.SignupRequest;
+import com.mangmuganae.eolmago.domain.user.dto.UserDto;
 import com.mangmuganae.eolmago.global.common.response.ResponseDTO;
 import com.mangmuganae.eolmago.global.security.core.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,11 +13,89 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.multipart.MultipartFile;
 
 @Tag(name = "사용자 관련 API", description = "사용자를 조회/수정/삭제 합니다.")
 public interface UserControllerSpecification {
 
+
+
+  @Operation(
+      summary = "내 정보 조회",
+      description = """
+          액세스 토큰의 사용자 정보를 조회합니다. 닉네임, 프로필 이미지 URL, 짠돌 등급, 짠돌 코인을 반환합니다.
+          jjandolRank 는 STARTER / BEGINNER / INTERMEDIATE / EXPERT / MASTER 중 하나입니다.
+          """,
+      parameters = {
+          @Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "Bearer 액세스 토큰",
+              required = true, example = "Bearer eyJhbGciOiJIUzI1NiJ9...")
+      })
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "200", description = "내 정보 조회 성공",
+          useReturnTypeSchema = true,
+          content = @Content(
+              examples = @ExampleObject(
+                  name = "SuccessExample",
+                  value = """
+                      {
+                        "localDateTime": "2026-11-30T15:30:00.123",
+                        "responseCode": 200,
+                        "statusCode": "SUCCESS",
+                        "message": "내 정보 조회에 성공하였습니다.",
+                        "data": {
+                          "nickname": "짠돌이",
+                          "imageFileUrl": "/files/3f2b1c9a-2f41-4c6e-9f0a-1b2c3d4e5f60.png",
+                          "jjandolRank": "BEGINNER",
+                          "jjandolCoin": 1200
+                        }
+                      }
+                      """
+              ))),
+      @ApiResponse(responseCode = "401", description = "액세스 토큰이 없거나 유효하지 않음 (본문 responseCode 는 커스텀 코드 1001)",
+          content = @Content(schema = @Schema(implementation = ResponseDTO.class),
+              examples = @ExampleObject(
+                  name = "AccessTokenInvalidExample",
+                  value = """
+                      {
+                        "localDateTime": "2026-11-30T15:30:00.123",
+                        "responseCode": 1001,
+                        "statusCode": "ACCESS_TOKEN_INVALID",
+                        "message": "엑세스 토큰이 유효하지 않습니다.",
+                        "data": null
+                      }
+                      """
+              ))),
+      @ApiResponse(responseCode = "404", description = "토큰의 사용자를 찾을 수 없음",
+          content = @Content(schema = @Schema(implementation = ResponseDTO.class),
+              examples = @ExampleObject(
+                  name = "UserNotFoundExample",
+                  value = """
+                      {
+                        "localDateTime": "2026-11-30T15:30:00.123",
+                        "responseCode": 404,
+                        "statusCode": "USER_NOT_FOUND",
+                        "message": "해당 사용자를 찾을 수 없습니다.",
+                        "data": null
+                      }
+                      """
+              ))),
+      @ApiResponse(responseCode = "500", description = "서버 내부 오류",
+          content = @Content(schema = @Schema(implementation = ResponseDTO.class),
+              examples = @ExampleObject(
+                  name = "InternalServerErrorExample",
+                  value = """
+                      {
+                        "localDateTime": "2026-11-30T15:30:00.123",
+                        "responseCode": 500,
+                        "statusCode": "INTERNAL_SERVER_ERROR",
+                        "message": "서버 내부 오류가 발생했습니다.",
+                        "data": null
+                      }
+                      """
+              )))
+  })
+  ResponseDTO<UserDto> me(HttpServletRequest request);
 
   @Operation(
       summary = "회원가입",
