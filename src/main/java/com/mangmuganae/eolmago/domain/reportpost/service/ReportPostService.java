@@ -3,7 +3,6 @@ package com.mangmuganae.eolmago.domain.reportpost.service;
 import com.mangmuganae.eolmago.domain.dealpost.entity.DealPost;
 import com.mangmuganae.eolmago.domain.dealpost.exception.DealPostNotFoundException;
 import com.mangmuganae.eolmago.domain.dealpost.repository.DealPostRepository;
-import com.mangmuganae.eolmago.domain.dealpostreaction.entity.DealPostReaction;
 import com.mangmuganae.eolmago.domain.reportpost.dto.ReportPostRequestDto;
 import com.mangmuganae.eolmago.domain.reportpost.dto.ReportPostResponseDto;
 import com.mangmuganae.eolmago.domain.reportpost.entity.ReportPost;

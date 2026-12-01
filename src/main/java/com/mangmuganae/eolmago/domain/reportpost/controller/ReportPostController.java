@@ -25,8 +25,8 @@ public class ReportPostController implements ReportPostControllerSpecification {
   public ResponseDTO<ReportPostResponseDto> reportPost(@RequestBody ReportPostRequestDto reportPostRequestDto,
       @AuthenticationPrincipal CustomUserDetails userDetails) {
 
-    reportPostService.reportPost(reportPostRequestDto, userDetails.getUuid());
-    return ResponseDTO.of("신고에 성공하였습니다.");
+    ReportPostResponseDto reportPostResponseDto = reportPostService.reportPost(reportPostRequestDto, userDetails.getUuid());
+    return ResponseDTO.of(reportPostResponseDto, "신고에 성공하였습니다.");
 
   }
 
