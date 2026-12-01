@@ -23,7 +23,10 @@ public interface ReportPostControllerSpecification {
       description = """
           핫딜 글을 신고합니다. 신고자는 액세스 토큰으로 식별합니다.
           이미 같은 글을 신고한 적이 있으면 신고가 중복 저장되지 않으며, 이때도 200 으로 응답됩니다.
-          응답 본문의 data 는 항상 null 입니다.
+
+          valid 는 이번 요청으로 신고가 실제로 접수되었는지 여부입니다.
+          true 면 새로 접수된 것이고, 이미 같은 글을 신고한 적이 있으면 저장하지 않고 false 가 내려갑니다.
+          false 여도 에러가 아니므로 "이미 신고한 글입니다" 정도의 안내만 띄우면 됩니다.
           """,
       parameters = {
           @Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "Bearer 액세스 토큰",
@@ -42,21 +45,41 @@ public interface ReportPostControllerSpecification {
               )))
   )
   @ApiResponses(value = {
-      @ApiResponse(responseCode = "200", description = "신고 성공 (중복 신고도 동일하게 응답됩니다)",
+      @ApiResponse(responseCode = "200", description = "신고 성공 (중복 신고도 200 이며 valid 로 구분됩니다)",
           useReturnTypeSchema = true,
           content = @Content(
-              examples = @ExampleObject(
-                  name = "SuccessExample",
-                  value = """
-                      {
-                        "localDateTime": "2026-11-30T15:30:00.123",
-                        "responseCode": 200,
-                        "statusCode": "SUCCESS",
-                        "message": "신고에 성공하였습니다.",
-                        "data": null
-                      }
-                      """
-              ))),
+              examples = {
+                  @ExampleObject(
+                      name = "SuccessExample",
+                      summary = "신고가 새로 접수된 경우",
+                      value = """
+                          {
+                            "localDateTime": "2026-11-30T15:30:00.123",
+                            "responseCode": 200,
+                            "statusCode": "SUCCESS",
+                            "message": "신고에 성공하였습니다.",
+                            "data": {
+                              "valid": true
+                            }
+                          }
+                          """
+                  ),
+                  @ExampleObject(
+                      name = "DuplicatedReportExample",
+                      summary = "이미 같은 글을 신고한 경우 (저장되지 않음)",
+                      value = """
+                          {
+                            "localDateTime": "2026-11-30T15:30:00.123",
+                            "responseCode": 200,
+                            "statusCode": "SUCCESS",
+                            "message": "신고에 성공하였습니다.",
+                            "data": {
+                              "valid": false
+                            }
+                          }
+                          """
+                  )
+              })),
       @ApiResponse(responseCode = "401", description = "액세스 토큰이 없거나 유효하지 않음 (본문 responseCode 는 커스텀 코드 1001)",
           content = @Content(schema = @Schema(implementation = ResponseDTO.class),
               examples = @ExampleObject(
