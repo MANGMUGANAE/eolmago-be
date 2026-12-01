@@ -394,8 +394,12 @@ public class DealPostService {
   public DealPostDetailResponseDto getDealPostDetailById(Long dealPostId, String uuid) {
 
     DealPost dealPost = findNotDeletedDealPost(dealPostId);
+    Boolean mine = false;
 
     User user = dealPost.getUser();
+    User searchUser = userRepository.findByUuid(uuid).orElseThrow(
+        () -> new UserNotFoundException(ErrorCode.USER_NOT_FOUND)
+    );
     User checkUser = userRepository.findByUuid(uuid).orElseThrow(
         () -> new UserNotFoundException(ErrorCode.USER_NOT_FOUND)
     );
@@ -411,7 +415,11 @@ public class DealPostService {
       reactionType = dealPostReaction.getReactionType();
     }
 
-    return DealPostDetailResponseDto.createByDealPostAndUserAndComments(dealPost, user, comments, reactionType);
+    if(user.getUuid().equals(searchUser.getUuid())) {
+      mine = true;
+    }
+
+    return DealPostDetailResponseDto.createByDealPostAndUserAndComments(dealPost, user, comments, reactionType, mine);
 
   }
 

@@ -40,6 +40,8 @@ public class DealPostDetailResponseDto {
   private Long dislikeCount;
   private Long viewCount;
 
+  private Boolean mine;
+
   private DealPostCommentResponseDto dealPostCommentResponseDto;
 
   @Getter
@@ -55,7 +57,7 @@ public class DealPostDetailResponseDto {
   }
 
   public static DealPostDetailResponseDto createByDealPostAndUserAndComments(
-      DealPost dealPost, User user, List<Comment> comments, ReactionType reactionType) {
+      DealPost dealPost, User user, List<Comment> comments, ReactionType reactionType,Boolean mine) {
 
     List<String> imageFileUrlList = dealPost.getImageFiles().stream()
         .map(ImageFile::getImageFileUrl).toList();
@@ -84,6 +86,7 @@ public class DealPostDetailResponseDto {
         .dislikeCount(dealPost.getDislikeCount())
         .viewCount(dealPost.getViewCount())
         .dealPostCommentResponseDto(dealPostCommentResponseDto1)
+        .mine(mine)
         .build();
   }
 }

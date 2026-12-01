@@ -366,6 +366,9 @@ public interface DealPostControllerSpecification {
           LIKE 면 도움돼요, DISLIKE 면 별로예요를 누른 상태이고, 아무것도 누르지 않았으면 NONE 입니다.
           상세에 들어갔을 때 도움돼요 / 별로예요 버튼의 선택 상태를 이 값으로 표시하면 됩니다.
 
+          mine 은 요청한 사용자가 이 글의 작성자인지 여부입니다.
+          true 면 본인이 올린 글이므로 수정 / 삭제 버튼을 노출하면 되고, 아니면 false 입니다.
+
           dealPostCommentResponseDto 에 댓글 목록과 댓글 수가 함께 내려갑니다.
           comments 에는 댓글만 담기고, 각 댓글의 replies 에 그 댓글의 대댓글이 들어갑니다.
           대댓글의 replies 는 항상 빈 배열이며, 깊이는 2 단계까지만 존재합니다.
@@ -413,6 +416,7 @@ public interface DealPostControllerSpecification {
                           "likeCount": 96,
                           "dislikeCount": 3,
                           "viewCount": 1350,
+                          "mine": false,
                           "dealPostCommentResponseDto": {
                             "comments": [
                               {
@@ -465,20 +469,36 @@ public interface DealPostControllerSpecification {
                       }
                       """
               ))),
-      @ApiResponse(responseCode = "404", description = "핫딜 글을 찾을 수 없음",
+      @ApiResponse(responseCode = "404", description = "핫딜 글 또는 요청한 사용자를 찾을 수 없음",
           content = @Content(schema = @Schema(implementation = ResponseDTO.class),
-              examples = @ExampleObject(
-                  name = "PostNotFoundExample",
-                  value = """
-                      {
-                        "localDateTime": "2026-11-28T15:30:00.123",
-                        "responseCode": 404,
-                        "statusCode": "POST_NOT_FOUND",
-                        "message": "해당 게시글을 찾을 수 없습니다.",
-                        "data": null
-                      }
-                      """
-              ))),
+              examples = {
+                  @ExampleObject(
+                      name = "PostNotFoundExample",
+                      summary = "해당 ID 의 글이 없거나 삭제된 경우",
+                      value = """
+                          {
+                            "localDateTime": "2026-11-28T15:30:00.123",
+                            "responseCode": 404,
+                            "statusCode": "POST_NOT_FOUND",
+                            "message": "해당 게시글을 찾을 수 없습니다.",
+                            "data": null
+                          }
+                          """
+                  ),
+                  @ExampleObject(
+                      name = "UserNotFoundExample",
+                      summary = "토큰의 사용자가 존재하지 않는 경우",
+                      value = """
+                          {
+                            "localDateTime": "2026-11-28T15:30:00.123",
+                            "responseCode": 404,
+                            "statusCode": "USER_NOT_FOUND",
+                            "message": "해당 사용자를 찾을 수 없습니다.",
+                            "data": null
+                          }
+                          """
+                  )
+              })),
       @ApiResponse(responseCode = "500", description = "서버 내부 오류",
           content = @Content(schema = @Schema(implementation = ResponseDTO.class),
               examples = @ExampleObject(
