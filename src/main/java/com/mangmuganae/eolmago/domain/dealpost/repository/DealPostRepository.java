@@ -84,5 +84,45 @@ public interface DealPostRepository extends JpaRepository<DealPost, Long> {
       @Param("maxReliabilityScore") int maxReliabilityScore,
       Pageable pageable);
 
+  /**
+   * 어드민 목록에서 탭별로 글을 조회합니다. 삭제되지 않은 글 중 상태가 일치하는 글만 가져옵니다.
+   */
+  @Query(value = """
+      select dealPost from DealPost dealPost
+      left join fetch dealPost.store
+      left join fetch dealPost.user
+      where (dealPost.deleteYn is null or dealPost.deleteYn = 'N')
+        and dealPost.dealPostStatus = :status
+      """,
+      countQuery = """
+      select count(dealPost) from DealPost dealPost
+      where (dealPost.deleteYn is null or dealPost.deleteYn = 'N')
+        and dealPost.dealPostStatus = :status
+      """)
+  Page<DealPost> findAllByStatusForAdmin(@Param("status") DealPostStatus status, Pageable pageable);
+
+  /**
+   * 어드민 목록의 삭제됨 탭입니다. 글은 소프트 삭제되므로 deleteYn 으로 조회합니다.
+   */
+  @Query(value = """
+      select dealPost from DealPost dealPost
+      left join fetch dealPost.store
+      left join fetch dealPost.user
+      where dealPost.deleteYn = 'Y'
+      """,
+      countQuery = """
+      select count(dealPost) from DealPost dealPost
+      where dealPost.deleteYn = 'Y'
+      """)
+  Page<DealPost> findAllDeletedForAdmin(Pageable pageable);
+
+  @Query("select count(dealPost) from DealPost dealPost "
+      + "where (dealPost.deleteYn is null or dealPost.deleteYn = 'N') "
+      + "and dealPost.dealPostStatus = :status")
+  long countByStatusForAdmin(@Param("status") DealPostStatus status);
+
+  @Query("select count(dealPost) from DealPost dealPost where dealPost.deleteYn = 'Y'")
+  long countDeletedForAdmin();
+
   long countByUserAndDealPostStatus(User user, DealPostStatus dealPostStatus);
 }

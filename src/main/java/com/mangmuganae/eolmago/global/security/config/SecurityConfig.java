@@ -1,5 +1,6 @@
 package com.mangmuganae.eolmago.global.security.config;
 
+import com.mangmuganae.eolmago.domain.user.entity.Role;
 import com.mangmuganae.eolmago.global.common.response.ResponseDTO;
 import com.mangmuganae.eolmago.global.exception.ErrorCode;
 import com.mangmuganae.eolmago.global.oauth2.CustomOAuth2AuthorizationRequestResolver;
@@ -55,8 +56,11 @@ public class SecurityConfig {
                 "/oauth2/**",
                 "/login/**",
                 "/files/**",
-                "/test/**"
+                "/test/**",
+                "/admin"
             ).permitAll()
+            //어드민 API 는 ADMIN 권한을 가진 사용자만 호출할 수 있습니다.
+            .requestMatchers("/api/v1/admin/**").hasAuthority(Role.ADMIN.name())
             .anyRequest().authenticated()
         )
         .exceptionHandling(e -> e

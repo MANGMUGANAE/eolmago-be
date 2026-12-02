@@ -144,4 +144,8 @@ public class User extends BaseEntity {
     this.userReliabillityScore = userReliabillityScore;
   }
 
+  public void updateRole(Role role) {
+    this.role = role;
+  }
+
 }

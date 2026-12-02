@@ -85,7 +85,7 @@ public class DealPostService {
   //광고일 확률이 이 값 이상이면 광고로 판단합니다.
   private static final double ADVERTISEMENT_THRESHOLD = 0.5;
 
-  //핫딜 신뢰도 점수가 이 값 미만이면 글을 보류 처리합니다.
+  //블라인드 점수가 이 값 이상이면 글을 보류 처리합니다.
   private static final int BLIND_RELIABILITY_SCORE = 20;
 
   //핫딜 필터에서 요구하는 업로드자 최소 등급입니다. (짠돌 중수)
@@ -449,6 +449,7 @@ public class DealPostService {
       if (dealPostReaction.getReactionType().equals(ReactionType.LIKE)) {
         dealPostReactionRepository.delete(dealPostReaction);
         dealPostRepository.decreaseLikeCount(dealPost);
+        applyBlindIfUnreliable(user, dealPostId);
         return reactionResponseOf(dealPostId, ReactionType.NONE);
       } else {
         dealPostReactionRepository.delete(dealPostReaction);
@@ -456,6 +457,7 @@ public class DealPostService {
         DealPostReaction newDealPostReaction = DealPostReaction.like(user, dealPost);
         dealPostReactionRepository.save(newDealPostReaction);
         dealPostRepository.increaseLikeCount(dealPost);
+        applyBlindIfUnreliable(user, dealPostId);
         return reactionResponseOf(dealPostId, ReactionType.LIKE);
       }
     }
@@ -485,6 +487,7 @@ public class DealPostService {
       if (dealPostReaction.getReactionType().equals(ReactionType.DISLIKE)) {
         dealPostReactionRepository.delete(dealPostReaction);
         dealPostRepository.decreaseDisLikeCount(dealPost);
+        applyBlindIfUnreliable(user, dealPostId);
         return reactionResponseOf(dealPostId, ReactionType.NONE);
       } else {
         dealPostReactionRepository.delete(dealPostReaction);
@@ -492,6 +495,7 @@ public class DealPostService {
         DealPostReaction newDealPostReaction = DealPostReaction.dislike(user, dealPost);
         dealPostReactionRepository.save(newDealPostReaction);
         dealPostRepository.increaseDisLikeCount(dealPost);
+        applyBlindIfUnreliable(user, dealPostId);
         return reactionResponseOf(dealPostId, ReactionType.DISLIKE);
       }
     }
@@ -507,10 +511,11 @@ public class DealPostService {
   }
 
   /**
-   * 신뢰도 점수가 기준 미만이면 글을 보류 처리합니다.
+   * 블라인드 점수를 다시 계산해 기준 이상이면 글을 보류 처리합니다.
+   * 추천 / 비추천뿐 아니라 신고로도 점수가 바뀌므로 신고 시에도 호출합니다.
    * 벌크 업데이트 직후의 dealPost 는 준영속이라 변경이 반영되지 않으므로 다시 조회한 엔티티에 적용합니다.
    */
-  private void applyBlindIfUnreliable(User user, Long dealPostId) {
+  public void applyBlindIfUnreliable(User user, Long dealPostId) {
 
     DealPost reloaded = dealPostRepository.findById(dealPostId).orElseThrow(
         () -> new DealPostNotFoundException(ErrorCode.POST_NOT_FOUND)

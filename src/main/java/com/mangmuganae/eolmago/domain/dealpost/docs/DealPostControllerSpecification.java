@@ -34,7 +34,7 @@ public interface DealPostControllerSpecification {
           별로예요를 누른 상태에서 호출하면 도움돼요로 바뀌며 양쪽 카운트가 함께 조정됩니다.
 
           reactionType 은 이 호출 이후 사용자의 현재 반응 상태입니다.
-          반응 결과로 핫딜 신뢰도 점수가 20 미만이 되면 글이 HOLD 상태로 바뀌어 목록 조회에서 사라집니다.
+          반응 결과로 블라인드 점수가 20 이상이 되면 글이 HOLD 상태로 바뀌어 목록 조회에서 사라집니다.
           """,
       parameters = {
           @Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "Bearer 액세스 토큰",
@@ -151,7 +151,7 @@ public interface DealPostControllerSpecification {
           도움돼요를 누른 상태에서 호출하면 별로예요로 바뀌며 양쪽 카운트가 함께 조정됩니다.
 
           reactionType 은 이 호출 이후 사용자의 현재 반응 상태입니다.
-          반응 결과로 핫딜 신뢰도 점수가 20 미만이 되면 글이 HOLD 상태로 바뀌어 목록 조회에서 사라집니다.
+          반응 결과로 블라인드 점수가 20 이상이 되면 글이 HOLD 상태로 바뀌어 목록 조회에서 사라집니다.
           """,
       parameters = {
           @Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "Bearer 액세스 토큰",

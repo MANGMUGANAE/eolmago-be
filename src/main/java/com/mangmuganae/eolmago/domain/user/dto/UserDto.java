@@ -1,6 +1,7 @@
 package com.mangmuganae.eolmago.domain.user.dto;
 
 import com.mangmuganae.eolmago.domain.user.entity.JjandolRank;
+import com.mangmuganae.eolmago.domain.user.entity.Role;
 import com.mangmuganae.eolmago.domain.user.entity.User;
 import lombok.AccessLevel;
 import lombok.Builder;
@@ -15,14 +16,17 @@ public class UserDto {
   private String imageFileUrl;
   private JjandolRank jjandolRank;
   private Integer jjandolCoin;
+  private Role role;
 
 
   @Builder
-  private UserDto(String nickname, String imageFileUrl, JjandolRank jjandolRank, Integer jjandolCoin) {
+  private UserDto(String nickname, String imageFileUrl, JjandolRank jjandolRank,
+      Integer jjandolCoin, Role role) {
     this.nickname = nickname;
     this.imageFileUrl = imageFileUrl;
     this.jjandolCoin = jjandolCoin;
     this.jjandolRank = jjandolRank;
+    this.role = role;
   }
 
   public static UserDto createByUser(User user) {
@@ -31,6 +35,7 @@ public class UserDto {
         .imageFileUrl(user.getFile() == null ? null : user.getFile().getImageFileUrl())
         .jjandolCoin(user.getJjandolCoin())
         .jjandolRank(user.getJjandolRank())
+        .role(user.getRole())
         .build();
   }
 

@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>얼마고 어드민</title>
+<style>
+  :root {
+    --primary: #FF6600;
+    --text: #1A1C20;
+    --text-muted: #555D6D;
+    --text-subtle: #868B94;
+    --border: #E5E7EB;
+    --border-strong: #C9CDD3;
+    --high: #FA342C;
+    --mid: #B8860B;
+    --low: #079171;
+    --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", Roboto,
+      "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #fff; }
+  body { font-family: var(--font); color: var(--text); -webkit-font-smoothing: antialiased; }
+  button, input { font-family: inherit; }
+  button { cursor: pointer; }
+  .hidden { display: none !important; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  /* ===== 로그인 ===== */
+  .login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .login-inner { width: 100%; max-width: 320px; text-align: center; }
+  .login-inner h1 { font-size: 20px; font-weight: 800; margin: 0; }
+  .login-inner .sub { font-size: 13px; color: var(--text-subtle); line-height: 20px; margin: 8px 0 28px; }
+  .social {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 46px; margin-bottom: 8px;
+    border: 1px solid var(--border-strong); font-size: 14px; font-weight: 700;
+    text-decoration: none; color: var(--text); background: #fff;
+  }
+  .social:hover { border-color: var(--primary); color: var(--primary); }
+  .login-error { font-size: 12px; color: var(--high); line-height: 18px; margin: 16px 0 0; }
+
+  /* ===== 헤더 ===== */
+  .header { border-bottom: 1px solid var(--border); background: #fff; }
+  .header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0 0; }
+  .header-top h1 { font-size: 17px; font-weight: 800; margin: 0; }
+  .logout {
+    border: none; background: none; color: var(--text-subtle);
+    font-size: 12px; font-weight: 700; padding: 4px 0; text-decoration: underline;
+  }
+  .logout:hover { color: var(--high); }
+
+  .nav { display: flex; gap: 20px; margin-top: 16px; }
+  .nav button {
+    position: relative; border: none; background: none; padding: 0 0 12px;
+    font-size: 14px; font-weight: 800; color: var(--text-subtle);
+  }
+  .nav button.active { color: var(--text); }
+  .nav button.active::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--primary);
+  }
+
+  /* ===== 필터 줄 ===== */
+  .filter {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .tabs { display: flex; gap: 16px; }
+  .tabs button {
+    border: none; background: none; padding: 0; font-size: 13px; font-weight: 700; color: var(--text-subtle);
+  }
+  .tabs button.active { color: var(--primary); }
+  .tabs button span { color: var(--text-subtle); font-weight: 700; }
+  .tabs button.active span { color: var(--primary); }
+
+  .search { display: flex; gap: 8px; }
+  .search input {
+    width: 200px; max-width: 46vw; border: none; border-bottom: 1px solid var(--border-strong);
+    padding: 6px 2px; font-size: 13px; outline: none; background: none;
+  }
+  .search input:focus { border-color: var(--primary); }
+  .search button {
+    border: none; background: none; color: var(--primary); font-size: 13px; font-weight: 800; padding: 0 2px;
+  }
+
+  /* ===== 목록 ===== */
+  .row {
+    display: flex; gap: 16px; align-items: flex-start;
+    padding: 16px 0; border-bottom: 1px solid var(--border);
+  }
+  .row.clickable { cursor: pointer; }
+  .row.clickable:hover .title { color: var(--primary); }
+  .thumb { flex: 0 0 64px; width: 64px; height: 64px; background: #F0F1F3 center / cover no-repeat; }
+  .avatar { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; background: #F0F1F3 center / cover no-repeat; }
+  .row-body { flex: 1; min-width: 0; }
+
+  .store { font-size: 11px; font-weight: 700; color: var(--text-subtle); }
+  .title {
+    margin: 2px 0 0; font-size: 15px; font-weight: 700; line-height: 21px;
+    overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
+    -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .nick { font-size: 15px; font-weight: 700; }
+  .admin-mark { margin-left: 6px; font-size: 11px; font-weight: 800; color: var(--primary); }
+  .meta {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-top: 6px; font-size: 12px; color: var(--text-subtle);
+  }
+  .meta .price { color: var(--text); font-weight: 800; font-size: 14px; }
+  .meta .sep { color: var(--border-strong); }
+  .meta .high { color: var(--high); font-weight: 700; }
+  .meta .mid { color: var(--mid); font-weight: 700; }
+  .meta .low { color: var(--low); font-weight: 700; }
+
+  .row-action { flex: 0 0 auto; align-self: center; }
+  .text-btn {
+    border: 1px solid var(--border-strong); background: #fff; color: var(--text);
+    font-size: 12px; font-weight: 700; padding: 8px 14px; white-space: nowrap;
+  }
+  .text-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .text-btn.revoke:hover { border-color: var(--high); color: var(--high); }
+
+  .state { padding: 28px 0 48px; text-align: center; font-size: 13px; color: var(--text-subtle); }
+  .more { border: 1px solid var(--border-strong); background: #fff; color: var(--text-muted); font-size: 13px; font-weight: 700; padding: 10px 24px; }
+  .more:hover { border-color: var(--primary); color: var(--primary); }
+
+  /* ===== 상세 ===== */
+  .back { border: none; background: none; color: var(--text-muted); font-size: 13px; font-weight: 700; padding: 18px 0; }
+  .back:hover { color: var(--primary); }
+
+  .hold { border-top: 2px solid var(--text); border-bottom: 1px solid var(--border); padding: 16px 0; }
+  .hold-title { margin: 0; font-size: 13px; font-weight: 800; color: var(--text); }
+  .hold-title.pending { color: var(--high); }
+  .hold-title.approved { color: var(--low); }
+  .hold-desc { margin: 6px 0 14px; font-size: 12px; line-height: 19px; color: var(--text-muted); }
+  .hold-grid { display: grid; gap: 14px 24px; margin: 0; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+  .hold-grid dt { font-size: 11px; font-weight: 700; color: var(--text-subtle); }
+  .hold-grid dd { margin: 4px 0 0; font-size: 15px; font-weight: 800; }
+
+  .detail-store { font-size: 12px; font-weight: 700; color: var(--text-subtle); margin-top: 24px; }
+  .detail-title { font-size: 20px; font-weight: 800; line-height: 28px; margin: 4px 0 2px; }
+  .detail-price { font-size: 24px; font-weight: 800; }
+
+  .uploader {
+    display: flex; align-items: center; gap: 12px; margin: 20px 0;
+    padding: 16px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  }
+  .uploader-nick { font-size: 14px; font-weight: 800; }
+  .uploader-meta { font-size: 12px; color: var(--text-subtle); margin-top: 3px; }
+  .rank { margin-left: 6px; font-size: 11px; font-weight: 700; color: var(--primary); }
+
+  .images { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+  .images img { display: block; max-width: 100%; height: auto; }
+  .content { font-size: 15px; line-height: 24px; white-space: pre-wrap; word-break: break-word; }
+  .link { display: block; margin: 20px 0; font-size: 13px; }
+  .link .label { font-size: 11px; font-weight: 700; color: var(--text-subtle); }
+  .link a { display: block; margin-top: 4px; color: var(--primary); font-weight: 700; word-break: break-all; }
+
+  .comments { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .comments h3 { font-size: 14px; font-weight: 800; margin: 0 0 4px; }
+  .comments h3 span { color: var(--text-subtle); }
+  .comment { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .comment.reply { padding-left: 20px; }
+  .comment-top { display: flex; align-items: baseline; gap: 8px; }
+  .comment-nick { font-size: 13px; font-weight: 800; }
+  .comment-time { font-size: 11px; color: var(--text-subtle); }
+  .comment-text { margin-top: 4px; font-size: 14px; line-height: 21px; white-space: pre-wrap; word-break: break-word; }
+
+  .actions {
+    position: sticky; bottom: 0; display: flex; gap: 10px; justify-content: flex-end;
+    margin-top: 32px; padding: 14px 0; background: #fff; border-top: 1px solid var(--border);
+  }
+  .btn { min-width: 110px; height: 44px; padding: 0 20px; border: 1px solid transparent; font-size: 14px; font-weight: 800; }
+  .btn.primary { background: var(--primary); color: #fff; }
+  .btn.danger { background: var(--high); color: #fff; }
+  .btn.outline { background: #fff; border-color: var(--border-strong); color: var(--text); }
+  .btn.outline-danger { background: #fff; border-color: var(--high); color: var(--high); }
+  .btn:disabled { opacity: 0.5; cursor: default; }
+  @media (max-width: 600px) {
+    .actions { justify-content: stretch; }
+    .btn { flex: 1; min-width: 0; }
+  }
+
+  /* ===== 확인 ===== */
+  .dim {
+    position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .dialog { background: #fff; border: 1px solid var(--border-strong); width: 100%; max-width: 360px; padding: 22px 20px 18px; }
+  .dialog h3 { font-size: 16px; font-weight: 800; margin: 0 0 8px; }
+  .dialog p { font-size: 12px; line-height: 19px; color: var(--text-muted); margin: 0 0 16px; }
+  .dialog .target { padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .dialog .target .name { font-size: 13px; font-weight: 700; line-height: 19px; }
+  .dialog .target .sub { font-size: 12px; color: var(--text-subtle); margin-top: 2px; }
+  .dialog .btns { display: flex; gap: 8px; }
+  .dialog .btn { flex: 1; min-width: 0; }
+
+  /* ===== 토스트 ===== */
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 80;
+    background: var(--text); color: #fff; font-size: 13px; font-weight: 700; padding: 12px 20px;
+  }
+</style>
+</head>
+<body>
+
+<!-- 로그인 -->
+<section class="login" id="login">
+  <div class="login-inner">
+    <h1>얼마고 어드민</h1>
+    <p class="sub">게시 보류된 핫딜과 회원을 관리합니다.</p>
+    <a class="social" id="loginKakao">카카오로 로그인</a>
+    <a class="social" id="loginGoogle">구글로 로그인</a>
+    <p class="login-error hidden" id="loginError"></p>
+  </div>
+</section>
+
+<!-- 어드민 -->
+<div id="adminView" class="hidden">
+  <header class="header">
+    <div class="wrap">
+      <div class="header-top">
+        <h1>얼마고 어드민</h1>
+        <button class="logout" id="logout" type="button">로그아웃</button>
+      </div>
+      <nav class="nav">
+        <button class="active" type="button" data-section="dealPost">핫딜 관리</button>
+        <button type="button" data-section="user">회원 관리</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 핫딜 관리 -->
+  <div id="dealPostSection">
+    <div class="wrap">
+      <div class="filter">
+        <div class="tabs">
+          <button class="active" type="button" data-tab="PENDING">검토 대기 <span id="countPending">0</span></button>
+          <button type="button" data-tab="APPROVED">승인됨 <span id="countApproved">0</span></button>
+          <button type="button" data-tab="DELETED">삭제됨 <span id="countDeleted">0</span></button>
+        </div>
+      </div>
+      <div id="dealPostRows"></div>
+      <div class="state" id="dealPostState"></div>
+    </div>
+  </div>
+
+  <!-- 회원 관리 -->
+  <div id="userSection" class="hidden">
+    <div class="wrap">
+      <div class="filter">
+        <div class="tabs"><button class="active" type="button">전체 회원</button></div>
+        <form class="search" id="userSearchForm">
+          <input id="userKeyword" type="search" placeholder="닉네임 검색" autocomplete="off">
+          <button type="submit">검색</button>
+        </form>
+      </div>
+      <div id="userRows"></div>
+      <div class="state" id="userState"></div>
+    </div>
+  </div>
+
+  <!-- 핫딜 상세 -->
+  <div id="detailSection" class="hidden">
+    <div class="wrap">
+      <button class="back" id="back" type="button">← 목록으로</button>
+      <div id="detailBody"></div>
+    </div>
+  </div>
+</div>
+
+<div id="confirm"></div>
+<div id="toast"></div>
+
+<script>
+  var TOKEN_KEY = 'eolmago.admin.accessToken';
+
+  var state = {
+    token: null,
+    section: 'dealPost',
+    tab: 'PENDING',
+    dealPostPage: 0,
+    userPage: 0,
+    userKeyword: '',
+    detail: null,
+    loading: false
+  };
+
+  /* ===== 유틸 ===== */
+
+  function el(id) {
+    return document.getElementById(id);
+  }
+
+  function escapeHtml(value) {
+    if (value === null || value === undefined) {
+      return '';
+    }
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function number(value) {
+    return (value === null || value === undefined) ? 0 : value;
+  }
+
+  function won(price) {
+    return (price === null || price === undefined) ? '-' : price.toLocaleString('ko-KR') + '원';
+  }
+
+  function score(value) {
+    return (value === null || value === undefined) ? '-' : value.toFixed(2);
+  }
+
+  function timeAgo(value) {
+    if (!value) {
+      return '';
+    }
+    var minutes = Math.floor((Date.now() - new Date(value).getTime()) / 60000);
+    if (minutes < 1) {
+      return '방금 전';
+    }
+    if (minutes < 60) {
+      return minutes + '분 전';
+    }
+    if (minutes < 1440) {
+      return Math.floor(minutes / 60) + '시간 전';
+    }
+    return Math.floor(minutes / 1440) + '일 전';
+  }
+
+  function dateTime(value) {
+    if (!value) {
+      return '-';
+    }
+    var parsed = new Date(value);
+    var pad = function (n) {
+      return n < 10 ? '0' + n : '' + n;
+    };
+    return parsed.getFullYear() + '.' + pad(parsed.getMonth() + 1) + '.' + pad(parsed.getDate())
+      + ' ' + pad(parsed.getHours()) + ':' + pad(parsed.getMinutes());
+  }
+
+  function day(value) {
+    return value ? dateTime(value).split(' ')[0] : '-';
+  }
+
+  function backgroundImage(url) {
+    return url ? ' style="background-image:url(' + encodeURI(url) + ')"' : '';
+  }
+
+  function rankName(rank) {
+    var names = {
+      STARTER: '짠돌 입문',
+      BEGINNER: '짠돌 초수',
+      INTERMEDIATE: '짠돌 중수',
+      EXPERT: '짠돌 고수',
+      MASTER: '짠돌 9단'
+    };
+    return names[rank] || '등급 없음';
+  }
+
+  //핫딜 신뢰도 지수는 높을수록 위험합니다.
+  function dealReliabilityLevel(value) {
+    if (number(value) >= 20) {
+      return 'high';
+    }
+    return number(value) >= 10 ? 'mid' : 'low';
+  }
+
+  //사용자 신뢰도 지수는 낮을수록 신뢰하기 어렵습니다.
+  function userReliabilityLevel(value) {
+    if (number(value) < 0.4) {
+      return 'high';
+    }
+    return number(value) < 0.7 ? 'mid' : 'low';
+  }
+
+  function toast(message) {
+    el('toast').innerHTML = '<div class="toast">' + escapeHtml(message) + '</div>';
+    setTimeout(function () {
+      el('toast').innerHTML = '';
+    }, 2200);
+  }
+
+  /* ===== API ===== */
+
+  function api(path, options) {
+    var config = options || {};
+    var headers = { 'Authorization': 'Bearer ' + state.token };
+
+    if (config.body) {
+      headers['Content-Type'] = 'application/json';
+    }
+
+    return fetch(path, {
+      method: config.method || 'GET',
+      headers: headers,
+      body: config.body ? JSON.stringify(config.body) : undefined
+    }).then(function (response) {
+      return response.json().catch(function () {
+        return null;
+      }).then(function (body) {
+        if (response.ok) {
+          return body;
+        }
+        var error = new Error((body && body.message) || '요청을 처리하지 못했습니다.');
+        error.status = response.status;
+        throw error;
+      });
+    });
+  }
+
+  function handleError(error) {
+    if (error.status === 401) {
+      logout('로그인이 만료되었습니다. 다시 로그인해 주세요.');
+      return;
+    }
+    if (error.status === 403) {
+      logout('어드민 권한이 있는 계정으로 로그인해 주세요.');
+      return;
+    }
+    toast(error.message);
+  }
+
+  /* ===== 로그인 ===== */
+
+  function loginUrl(provider) {
+    return '/oauth2/authorization/' + provider
+      + '?redirectUri=' + encodeURIComponent(window.location.origin + '/admin');
+  }
+
+  function readToken() {
+    var accessToken = new URLSearchParams(window.location.search).get('accessToken');
+    if (accessToken) {
+      localStorage.setItem(TOKEN_KEY, accessToken);
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+    return localStorage.getItem(TOKEN_KEY);
+  }
+
+  function logout(message) {
+    localStorage.removeItem(TOKEN_KEY);
+    state.token = null;
+    closeConfirm();
+    el('adminView').classList.add('hidden');
+    el('login').classList.remove('hidden');
+    el('loginError').textContent = message || '';
+    el('loginError').classList.toggle('hidden', !message);
+  }
+
+  function start() {
+    el('loginKakao').href = loginUrl('kakao');
+    el('loginGoogle').href = loginUrl('google');
+
+    state.token = readToken();
+
+    if (!state.token) {
+      return;
+    }
+
+    api('/api/v1/users/me').then(function (body) {
+      if (!body || !body.data || body.data.role !== 'ADMIN') {
+        logout('어드민 권한이 있는 계정으로 로그인해 주세요.');
+        return;
+      }
+      el('login').classList.add('hidden');
+      el('adminView').classList.remove('hidden');
+      loadDealPosts('PENDING', 0);
+    }).catch(handleError);
+  }
+
+  /* ===== 화면 전환 ===== */
+
+  function showSection(section) {
+    state.section = section;
+
+    document.querySelectorAll('.nav button').forEach(function (button) {
+      button.classList.toggle('active', button.dataset.section === section);
+    });
+
+    el('dealPostSection').classList.toggle('hidden', section !== 'dealPost');
+    el('userSection').classList.toggle('hidden', section !== 'user');
+    el('detailSection').classList.add('hidden');
+    window.scrollTo(0, 0);
+
+    if (section === 'user' && !el('userRows').innerHTML) {
+      loadUsers(0);
+    }
+  }
+
+  function showDetail() {
+    el('dealPostSection').classList.add('hidden');
+    el('userSection').classList.add('hidden');
+    el('detailSection').classList.remove('hidden');
+    window.scrollTo(0, 0);
+  }
+
+  function renderState(target, data, unit, onMore) {
+    if (data.totalElements === 0) {
+      target.textContent = '표시할 ' + unit + '이 없습니다.';
+      return;
+    }
+    if (!data.hasNext) {
+      target.textContent = '전체 ' + data.totalElements + '건을 모두 불러왔습니다.';
+      return;
+    }
+    target.innerHTML = '<button class="more" type="button">더 보기</button>';
+    target.querySelector('.more').addEventListener('click', onMore);
+  }
+
+  /* ===== 핫딜 목록 ===== */
+
+  function loadDealPosts(tab, page) {
+    if (state.loading) {
+      return;
+    }
+    state.loading = true;
+    state.tab = tab;
+    state.dealPostPage = page;
+
+    document.querySelectorAll('.tabs button[data-tab]').forEach(function (button) {
+      button.classList.toggle('active', button.dataset.tab === tab);
+    });
+
+    el('dealPostState').textContent = '불러오는 중...';
+
+    api('/api/v1/admin/deal-posts?tab=' + tab + '&page=' + page + '&size=30')
+      .then(function (body) {
+        var data = body.data;
+
+        el('countPending').textContent = data.tabCount.pending;
+        el('countApproved').textContent = data.tabCount.approved;
+        el('countDeleted').textContent = data.tabCount.deleted;
+
+        var html = data.dealPosts.map(dealPostRow).join('');
+
+        if (page === 0) {
+          el('dealPostRows').innerHTML = html;
+        } else {
+          el('dealPostRows').insertAdjacentHTML('beforeend', html);
+        }
+
+        renderState(el('dealPostState'), data, '핫딜', function () {
+          loadDealPosts(state.tab, state.dealPostPage + 1);
+        });
+      })
+      .catch(function (error) {
+        el('dealPostState').textContent = '';
+        handleError(error);
+      })
+      .finally(function () {
+        state.loading = false;
+      });
+  }
+
+  function dealPostRow(dealPost) {
+    return '<article class="row clickable" data-id="' + dealPost.dealPostId + '">'
+      + '<div class="thumb"' + backgroundImage(dealPost.thumbnailImageUrl) + '></div>'
+      + '<div class="row-body">'
+      + '<div class="store">' + escapeHtml(dealPost.storeName || '판매처 미등록') + '</div>'
+      + '<h2 class="title">' + escapeHtml(dealPost.productName) + '</h2>'
+      + '<div class="meta">'
+      + '<span class="price">' + won(dealPost.productPrice) + '</span>'
+      + '<span class="sep">|</span><span>추천 ' + number(dealPost.likeCount) + '</span>'
+      + '<span>비추천 ' + number(dealPost.dislikeCount) + '</span>'
+      + '<span>조회 ' + number(dealPost.viewCount) + '</span>'
+      + '<span class="sep">|</span>'
+      + '<span class="high">신고 ' + number(dealPost.reportCount) + '건</span>'
+      + '<span class="' + dealReliabilityLevel(dealPost.dealReliabilityScore) + '">'
+      + '신뢰도 지수 ' + number(dealPost.dealReliabilityScore) + '</span>'
+      + '<span class="sep">|</span><span>' + timeAgo(dealPost.heldAt) + '</span>'
+      + '</div>'
+      + '</div></article>';
+  }
+
+  /* ===== 핫딜 상세 ===== */
+
+  function openDetail(dealPostId) {
+    el('detailBody').innerHTML = '<p class="state">불러오는 중...</p>';
+    showDetail();
+
+    api('/api/v1/admin/deal-posts/' + dealPostId).then(function (body) {
+      state.detail = body.data;
+      renderDetail(body.data);
+    }).catch(function (error) {
+      showSection(state.section);
+      handleError(error);
+    });
+  }
+
+  function renderDetail(dealPost) {
+    var hold = dealPost.holdInfo;
+    var uploader = dealPost.userInfo || {};
+
+    var banner = bannerOf(dealPost);
+
+    var holdItems = [
+      ['신고 내역', number(hold.reportCount) + '건'],
+      ['추천', number(hold.likeCount) + '건'],
+      ['비추천', number(hold.dislikeCount) + '건'],
+      ['핫딜 신뢰도 지수', String(number(hold.dealReliabilityScore))],
+      ['업로드자 신뢰도', score(hold.userReliabilityScore)],
+      [banner.timeLabel, dateTime(hold.heldAt)]
+    ].map(function (item) {
+      return '<div><dt>' + item[0] + '</dt><dd>' + escapeHtml(item[1]) + '</dd></div>';
+    }).join('');
+
+    var images = (dealPost.imageFileUrlList || []).map(function (url) {
+      return '<img src="' + escapeHtml(url) + '" alt="">';
+    }).join('');
+
+    var link = dealPost.purchaseLink
+      ? '<div class="link"><div class="label">구매 링크</div>'
+        + '<a href="' + escapeHtml(dealPost.purchaseLink) + '" target="_blank"'
+        + ' rel="noreferrer noopener">' + escapeHtml(dealPost.purchaseLink) + '</a></div>'
+      : '';
+
+    var comments = dealPost.dealPostCommentResponseDto || { comments: [], commentCount: 0 };
+    var commentHtml = comments.comments.map(function (comment) {
+      return commentBlock(comment, false)
+        + (comment.replies || []).map(function (reply) {
+          return commentBlock(reply, true);
+        }).join('');
+    }).join('') || '<p class="state">아직 댓글이 없습니다.</p>';
+
+    //삭제는 이미 삭제된 글이 아니면 상태와 상관없이 할 수 있고, 승인은 검토 대기(HOLD) 상태에서만 할 수 있습니다.
+    var canDelete = !dealPost.deleted;
+    var canApprove = !dealPost.deleted && dealPost.dealPostStatus === 'HOLD';
+
+    var actions = canDelete
+      ? '<div class="actions">'
+        + '<button class="btn outline-danger" id="askDelete" type="button">삭제</button>'
+        + (canApprove ? '<button class="btn primary" id="askApprove" type="button">승인</button>' : '')
+        + '</div>'
+      : '';
+
+    el('detailBody').innerHTML = '<section class="hold">'
+      + '<p class="hold-title ' + banner.tone + '">' + banner.title + '</p>'
+      + '<p class="hold-desc">' + banner.description + '</p>'
+      + '<dl class="hold-grid">' + holdItems + '</dl>'
+      + '</section>'
+      + '<div class="detail-store">' + escapeHtml(dealPost.storeName || '판매처 미등록') + '</div>'
+      + '<h2 class="detail-title">' + escapeHtml(dealPost.productName) + '</h2>'
+      + '<div class="detail-price">' + won(dealPost.productPrice) + '</div>'
+      + '<div class="uploader">'
+      + '<div class="avatar"' + backgroundImage(uploader.imageFileUrl) + '></div>'
+      + '<div><div class="uploader-nick">' + escapeHtml(uploader.nickname || '알 수 없음')
+      + '<span class="rank">' + escapeHtml(rankName(uploader.jjandolRank)) + '</span></div>'
+      + '<div class="uploader-meta">' + timeAgo(dealPost.createdAt)
+      + ' · 조회 ' + number(dealPost.viewCount)
+      + ' · 도움돼요 ' + number(dealPost.likeCount)
+      + ' · 별로예요 ' + number(dealPost.dislikeCount) + '</div></div>'
+      + '</div>'
+      + (images ? '<div class="images">' + images + '</div>' : '')
+      + '<div class="content">' + escapeHtml(dealPost.content) + '</div>'
+      + link
+      + '<section class="comments">'
+      + '<h3>댓글 <span>' + number(comments.commentCount) + '</span></h3>'
+      + commentHtml
+      + '</section>'
+      + actions;
+
+    if (canApprove) {
+      el('askApprove').addEventListener('click', function () {
+        askDealPostDecision(true);
+      });
+    }
+
+    if (canDelete) {
+      el('askDelete').addEventListener('click', function () {
+        askDealPostDecision(false);
+      });
+    }
+  }
+
+  /**
+   * 상세 상단 배너는 글의 상태에 따라 달라집니다.
+   * 보류 문구는 검토 대기(HOLD) 상태에서만 보여줍니다.
+   */
+  function bannerOf(dealPost) {
+    if (dealPost.deleted) {
+      return {
+        tone: '',
+        title: '삭제된 핫딜',
+        description: '운영자가 삭제한 글입니다. 목록의 삭제됨 탭에서만 확인할 수 있습니다.',
+        timeLabel: '등록 일시'
+      };
+    }
+
+    if (dealPost.dealPostStatus === 'HOLD') {
+      return {
+        tone: 'pending',
+        title: '게시 보류된 핫딜',
+        description: 'AI 검토와 사용자 신고로 게시가 보류되었습니다.'
+          + ' 내용을 확인한 뒤 승인하거나 삭제해 주세요. (보류 사유는 따로 저장되지 않습니다)',
+        timeLabel: '보류 일시'
+      };
+    }
+
+    if (dealPost.dealPostStatus === 'ACTIVE') {
+      return {
+        tone: 'approved',
+        title: '승인된 핫딜',
+        description: '현재 홈 피드에 노출 중인 글입니다.',
+        timeLabel: '등록 일시'
+      };
+    }
+
+    if (dealPost.dealPostStatus === 'ENDED') {
+      return {
+        tone: '',
+        title: '종료된 핫딜',
+        description: '종료되어 더 이상 진행되지 않는 글입니다.',
+        timeLabel: '등록 일시'
+      };
+    }
+
+    return {
+      tone: '',
+      title: '거절된 핫딜',
+      description: '운영자가 거절한 글입니다.',
+      timeLabel: '등록 일시'
+    };
+  }
+
+  function commentBlock(comment, isReply) {
+    var user = comment.userInfo || {};
+    var info = comment.commentInfo || {};
+    return '<div class="comment' + (isReply ? ' reply' : '') + '">'
+      + '<div class="comment-top">'
+      + '<span class="comment-nick">' + escapeHtml(user.nickname || '알 수 없음') + '</span>'
+      + '<span class="comment-time">' + timeAgo(info.createdAt) + '</span>'
+      + '</div>'
+      + '<div class="comment-text">' + escapeHtml(info.content) + '</div>'
+      + '</div>';
+  }
+
+  /* ===== 회원 목록 ===== */
+
+  function loadUsers(page) {
+    if (state.loading) {
+      return;
+    }
+    state.loading = true;
+    state.userPage = page;
+
+    el('userState').textContent = '불러오는 중...';
+
+    var query = '/api/v1/admin/users?page=' + page + '&size=30'
+      + (state.userKeyword ? '&keyword=' + encodeURIComponent(state.userKeyword) : '');
+
+    api(query)
+      .then(function (body) {
+        var data = body.data;
+        var html = data.users.map(userRow).join('');
+
+        if (page === 0) {
+          el('userRows').innerHTML = html;
+        } else {
+          el('userRows').insertAdjacentHTML('beforeend', html);
+        }
+
+        renderState(el('userState'), data, '회원', function () {
+          loadUsers(state.userPage + 1);
+        });
+      })
+      .catch(function (error) {
+        el('userState').textContent = '';
+        handleError(error);
+      })
+      .finally(function () {
+        state.loading = false;
+      });
+  }
+
+  function userRow(user) {
+    var isAdmin = user.role === 'ADMIN';
+    var nickname = user.nickname || '닉네임 미설정';
+
+    return '<article class="row" data-id="' + user.userId + '">'
+      + '<div class="avatar"' + backgroundImage(user.imageFileUrl) + '></div>'
+      + '<div class="row-body">'
+      + '<div class="nick">' + escapeHtml(nickname)
+      + (isAdmin ? '<span class="admin-mark">ADMIN</span>' : '') + '</div>'
+      + '<div class="meta">'
+      + '<span class="' + userReliabilityLevel(user.userReliabilityScore) + '">'
+      + '신뢰도 ' + score(user.userReliabilityScore) + '</span>'
+      + '<span class="sep">|</span><span>' + escapeHtml(rankName(user.jjandolRank)) + '</span>'
+      + '<span class="' + (number(user.reportedCount) > 0 ? 'high' : '') + '">'
+      + '누적 신고 ' + number(user.reportedCount) + '건</span>'
+      + '<span class="sep">|</span><span>짠돌코인 ' + number(user.jjandolCoin) + '</span>'
+      + '<span>가입 ' + day(user.createdAt) + '</span>'
+      + '</div>'
+      + '</div>'
+      + '<div class="row-action">'
+      + '<button class="text-btn' + (isAdmin ? ' revoke' : '') + '" type="button"'
+      + ' data-role="' + (isAdmin ? 'MEMBER' : 'ADMIN') + '"'
+      + ' data-nickname="' + escapeHtml(nickname) + '">'
+      + (isAdmin ? '권한 해제' : '어드민 지정') + '</button>'
+      + '</div>'
+      + '</article>';
+  }
+
+  function askRoleUpdate(userId, role, nickname) {
+    var granting = role === 'ADMIN';
+
+    openConfirm({
+      title: granting ? '어드민 권한을 부여할까요?' : '어드민 권한을 해제할까요?',
+      description: granting
+        ? '이 회원이 보류 핫딜을 승인 / 삭제하고 다른 회원의 권한을 바꿀 수 있게 됩니다.'
+        : '이 회원은 더 이상 어드민 기능을 사용할 수 없습니다.',
+      name: nickname,
+      sub: granting ? 'MEMBER → ADMIN' : 'ADMIN → MEMBER',
+      okLabel: granting ? '부여' : '해제',
+      okClass: granting ? 'primary' : 'danger',
+      onOk: function () {
+        return api('/api/v1/admin/users/' + userId + '/role', {
+          method: 'PATCH',
+          body: { role: role }
+        }).then(function (body) {
+          loadUsers(0);
+          toast(body.message || '회원 권한을 변경하였습니다.');
+        });
+      }
+    });
+  }
+
+  /* ===== 승인 / 삭제 ===== */
+
+  function askDealPostDecision(approving) {
+    var dealPost = state.detail;
+
+    openConfirm({
+      title: approving ? '이 핫딜을 승인할까요?' : '이 핫딜을 삭제할까요?',
+      description: approving
+        ? '보류가 해제되고 홈 피드에 바로 노출됩니다. 신고 내역과 추천 / 비추천 수는 초기화됩니다.'
+        : '삭제한 글은 홈 피드에서 사라지고 되돌릴 수 없습니다. 목록의 삭제됨 탭에서만 확인할 수 있습니다.',
+      name: dealPost.productName,
+      sub: won(dealPost.productPrice),
+      okLabel: approving ? '승인' : '삭제',
+      okClass: approving ? 'primary' : 'danger',
+      onOk: function () {
+        var path = '/api/v1/admin/deal-posts/' + dealPost.dealPostId
+          + (approving ? '/approval' : '');
+
+        return api(path, { method: approving ? 'POST' : 'DELETE' }).then(function (body) {
+          showSection('dealPost');
+          loadDealPosts(state.tab, 0);
+          toast(body.message || (approving ? '핫딜을 승인했어요' : '핫딜을 삭제했어요'));
+        });
+      }
+    });
+  }
+
+  /* ===== 확인 ===== */
+
+  function openConfirm(options) {
+    el('confirm').innerHTML = '<div class="dim" id="dim"><div class="dialog">'
+      + '<h3>' + escapeHtml(options.title) + '</h3>'
+      + '<p>' + escapeHtml(options.description) + '</p>'
+      + '<div class="target">'
+      + '<div class="name">' + escapeHtml(options.name) + '</div>'
+      + '<div class="sub">' + escapeHtml(options.sub) + '</div>'
+      + '</div>'
+      + '<div class="btns">'
+      + '<button class="btn outline" id="confirmCancel" type="button">취소</button>'
+      + '<button class="btn ' + options.okClass + '" id="confirmOk" type="button">'
+      + escapeHtml(options.okLabel) + '</button>'
+      + '</div></div></div>';
+
+    el('confirmCancel').addEventListener('click', closeConfirm);
+    el('dim').addEventListener('click', function (event) {
+      if (event.target === el('dim')) {
+        closeConfirm();
+      }
+    });
+    el('confirmOk').addEventListener('click', function () {
+      el('confirmOk').disabled = true;
+      options.onOk()
+        .then(closeConfirm)
+        .catch(function (error) {
+          closeConfirm();
+          handleError(error);
+        });
+    });
+  }
+
+  function closeConfirm() {
+    el('confirm').innerHTML = '';
+  }
+
+  /* ===== 이벤트 ===== */
+
+  document.querySelectorAll('.nav button').forEach(function (button) {
+    button.addEventListener('click', function () {
+      showSection(button.dataset.section);
+    });
+  });
+
+  document.querySelectorAll('.tabs button[data-tab]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      loadDealPosts(button.dataset.tab, 0);
+    });
+  });
+
+  el('dealPostRows').addEventListener('click', function (event) {
+    var row = event.target.closest('.row');
+    if (row) {
+      openDetail(row.dataset.id);
+    }
+  });
+
+  el('userRows').addEventListener('click', function (event) {
+    var button = event.target.closest('.text-btn');
+    if (button) {
+      askRoleUpdate(button.closest('.row').dataset.id, button.dataset.role, button.dataset.nickname);
+    }
+  });
+
+  el('userSearchForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    state.userKeyword = el('userKeyword').value.trim();
+    loadUsers(0);
+  });
+
+  el('back').addEventListener('click', function () {
+    showSection(state.section);
+  });
+
+  el('logout').addEventListener('click', function () {
+    logout();
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && el('confirm').innerHTML) {
+      closeConfirm();
+    }
+  });
+
+  start();
+</script>
+</body>
+</html>
