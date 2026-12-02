@@ -101,7 +101,6 @@
     -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   }
   .nick { font-size: 15px; font-weight: 700; }
-  .admin-mark { margin-left: 6px; font-size: 11px; font-weight: 800; color: var(--primary); }
   .meta {
     display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     margin-top: 6px; font-size: 12px; color: var(--text-subtle);
@@ -113,12 +112,12 @@
   .meta .low { color: var(--low); font-weight: 700; }
 
   .row-action { flex: 0 0 auto; align-self: center; }
-  .text-btn {
+  .role-select {
     border: 1px solid var(--border-strong); background: #fff; color: var(--text);
-    font-size: 12px; font-weight: 700; padding: 8px 14px; white-space: nowrap;
+    font-family: inherit; font-size: 12px; font-weight: 700; padding: 8px 10px; cursor: pointer;
   }
-  .text-btn:hover { border-color: var(--primary); color: var(--primary); }
-  .text-btn.revoke:hover { border-color: var(--high); color: var(--high); }
+  .role-select:hover, .role-select:focus { border-color: var(--primary); outline: none; }
+  .role-select:disabled { opacity: 0.5; cursor: default; }
 
   .state { padding: 28px 0 48px; text-align: center; font-size: 13px; color: var(--text-subtle); }
   .more { border: 1px solid var(--border-strong); background: #fff; color: var(--text-muted); font-size: 13px; font-weight: 700; padding: 10px 24px; }
@@ -129,10 +128,9 @@
   .back:hover { color: var(--primary); }
 
   .hold { border-top: 2px solid var(--text); border-bottom: 1px solid var(--border); padding: 16px 0; }
-  .hold-title { margin: 0; font-size: 13px; font-weight: 800; color: var(--text); }
+  .hold-title { margin: 0 0 14px; font-size: 13px; font-weight: 800; color: var(--text); }
   .hold-title.pending { color: var(--high); }
   .hold-title.approved { color: var(--low); }
-  .hold-desc { margin: 6px 0 14px; font-size: 12px; line-height: 19px; color: var(--text-muted); }
   .hold-grid { display: grid; gap: 14px 24px; margin: 0; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
   .hold-grid dt { font-size: 11px; font-weight: 700; color: var(--text-subtle); }
   .hold-grid dd { margin: 4px 0 0; font-size: 15px; font-weight: 800; }
@@ -641,7 +639,6 @@
 
     el('detailBody').innerHTML = '<section class="hold">'
       + '<p class="hold-title ' + banner.tone + '">' + banner.title + '</p>'
-      + '<p class="hold-desc">' + banner.description + '</p>'
       + '<dl class="hold-grid">' + holdItems + '</dl>'
       + '</section>'
       + '<div class="detail-store">' + escapeHtml(dealPost.storeName || '판매처 미등록') + '</div>'
@@ -678,54 +675,25 @@
     }
   }
 
-  /**
-   * 상세 상단 배너는 글의 상태에 따라 달라집니다.
-   * 보류 문구는 검토 대기(HOLD) 상태에서만 보여줍니다.
-   */
+  //상세 상단 배너는 글의 상태에 따라 달라집니다.
   function bannerOf(dealPost) {
     if (dealPost.deleted) {
-      return {
-        tone: '',
-        title: '삭제된 핫딜',
-        description: '운영자가 삭제한 글입니다. 목록의 삭제됨 탭에서만 확인할 수 있습니다.',
-        timeLabel: '등록 일시'
-      };
+      return { tone: '', title: '삭제된 핫딜', timeLabel: '등록 일시' };
     }
 
     if (dealPost.dealPostStatus === 'HOLD') {
-      return {
-        tone: 'pending',
-        title: '게시 보류된 핫딜',
-        description: 'AI 검토와 사용자 신고로 게시가 보류되었습니다.'
-          + ' 내용을 확인한 뒤 승인하거나 삭제해 주세요. (보류 사유는 따로 저장되지 않습니다)',
-        timeLabel: '보류 일시'
-      };
+      return { tone: 'pending', title: '게시 보류된 핫딜', timeLabel: '보류 일시' };
     }
 
     if (dealPost.dealPostStatus === 'ACTIVE') {
-      return {
-        tone: 'approved',
-        title: '승인된 핫딜',
-        description: '현재 홈 피드에 노출 중인 글입니다.',
-        timeLabel: '등록 일시'
-      };
+      return { tone: 'approved', title: '승인된 핫딜', timeLabel: '등록 일시' };
     }
 
     if (dealPost.dealPostStatus === 'ENDED') {
-      return {
-        tone: '',
-        title: '종료된 핫딜',
-        description: '종료되어 더 이상 진행되지 않는 글입니다.',
-        timeLabel: '등록 일시'
-      };
+      return { tone: '', title: '종료된 핫딜', timeLabel: '등록 일시' };
     }
 
-    return {
-      tone: '',
-      title: '거절된 핫딜',
-      description: '운영자가 거절한 글입니다.',
-      timeLabel: '등록 일시'
-    };
+    return { tone: '', title: '거절된 핫딜', timeLabel: '등록 일시' };
   }
 
   function commentBlock(comment, isReply) {
@@ -785,8 +753,7 @@
     return '<article class="row" data-id="' + user.userId + '">'
       + '<div class="avatar"' + backgroundImage(user.imageFileUrl) + '></div>'
       + '<div class="row-body">'
-      + '<div class="nick">' + escapeHtml(nickname)
-      + (isAdmin ? '<span class="admin-mark">ADMIN</span>' : '') + '</div>'
+      + '<div class="nick">' + escapeHtml(nickname) + '</div>'
       + '<div class="meta">'
       + '<span class="' + userReliabilityLevel(user.userReliabilityScore) + '">'
       + '신뢰도 ' + score(user.userReliabilityScore) + '</span>'
@@ -798,35 +765,28 @@
       + '</div>'
       + '</div>'
       + '<div class="row-action">'
-      + '<button class="text-btn' + (isAdmin ? ' revoke' : '') + '" type="button"'
-      + ' data-role="' + (isAdmin ? 'MEMBER' : 'ADMIN') + '"'
-      + ' data-nickname="' + escapeHtml(nickname) + '">'
-      + (isAdmin ? '권한 해제' : '어드민 지정') + '</button>'
+      + '<select class="role-select" data-current="' + user.role + '">'
+      + '<option value="MEMBER"' + (isAdmin ? '' : ' selected') + '>일반 회원</option>'
+      + '<option value="ADMIN"' + (isAdmin ? ' selected' : '') + '>어드민</option>'
+      + '</select>'
       + '</div>'
       + '</article>';
   }
 
-  function askRoleUpdate(userId, role, nickname) {
-    var granting = role === 'ADMIN';
+  function updateRole(select, userId, role) {
+    select.disabled = true;
 
-    openConfirm({
-      title: granting ? '어드민 권한을 부여할까요?' : '어드민 권한을 해제할까요?',
-      description: granting
-        ? '이 회원이 보류 핫딜을 승인 / 삭제하고 다른 회원의 권한을 바꿀 수 있게 됩니다.'
-        : '이 회원은 더 이상 어드민 기능을 사용할 수 없습니다.',
-      name: nickname,
-      sub: granting ? 'MEMBER → ADMIN' : 'ADMIN → MEMBER',
-      okLabel: granting ? '부여' : '해제',
-      okClass: granting ? 'primary' : 'danger',
-      onOk: function () {
-        return api('/api/v1/admin/users/' + userId + '/role', {
-          method: 'PATCH',
-          body: { role: role }
-        }).then(function (body) {
-          loadUsers(0);
-          toast(body.message || '회원 권한을 변경하였습니다.');
-        });
-      }
+    api('/api/v1/admin/users/' + userId + '/role', {
+      method: 'PATCH',
+      body: { role: role }
+    }).then(function (body) {
+      loadUsers(0);
+      toast(body.message || '회원 권한을 변경하였습니다.');
+    }).catch(function (error) {
+      //변경에 실패했으면 드롭다운을 원래 값으로 되돌립니다.
+      select.value = select.dataset.current;
+      select.disabled = false;
+      handleError(error);
     });
   }
 
@@ -915,10 +875,10 @@
     }
   });
 
-  el('userRows').addEventListener('click', function (event) {
-    var button = event.target.closest('.text-btn');
-    if (button) {
-      askRoleUpdate(button.closest('.row').dataset.id, button.dataset.role, button.dataset.nickname);
+  el('userRows').addEventListener('change', function (event) {
+    var select = event.target.closest('.role-select');
+    if (select) {
+      updateRole(select, select.closest('.row').dataset.id, select.value);
     }
   });
 

@@ -23,7 +23,7 @@ public class WebConfig implements WebMvcConfigurer {
             "https://api.eolmago.co.kr"
         )
         .allowCredentials(true)
-        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+        .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
         .allowedHeaders("*")
         .maxAge(3600);
   }
