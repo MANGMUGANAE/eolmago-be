@@ -362,7 +362,7 @@
     return names[rank] || '등급 없음';
   }
 
-  //핫딜 신뢰도 지수는 높을수록 위험합니다.
+  //블라인드 점수는 높을수록 위험합니다.
   function dealReliabilityLevel(value) {
     if (number(value) >= 20) {
       return 'high';
@@ -370,7 +370,7 @@
     return number(value) >= 10 ? 'mid' : 'low';
   }
 
-  //사용자 신뢰도 지수는 낮을수록 신뢰하기 어렵습니다.
+  //사용자 신뢰도는 낮을수록 신뢰하기 어렵습니다.
   function userReliabilityLevel(value) {
     if (number(value) < 0.4) {
       return 'high';
@@ -570,7 +570,7 @@
       + '<span class="sep">|</span>'
       + '<span class="high">신고 ' + number(dealPost.reportCount) + '건</span>'
       + '<span class="' + dealReliabilityLevel(dealPost.dealReliabilityScore) + '">'
-      + '신뢰도 지수 ' + number(dealPost.dealReliabilityScore) + '</span>'
+      + '블라인드 점수 ' + number(dealPost.dealReliabilityScore) + '</span>'
       + '<span class="sep">|</span><span>' + timeAgo(dealPost.heldAt) + '</span>'
       + '</div>'
       + '</div></article>';
@@ -601,7 +601,7 @@
       ['신고 내역', number(hold.reportCount) + '건'],
       ['추천', number(hold.likeCount) + '건'],
       ['비추천', number(hold.dislikeCount) + '건'],
-      ['핫딜 신뢰도 지수', String(number(hold.dealReliabilityScore))],
+      ['블라인드 점수', String(number(hold.dealReliabilityScore))],
       ['업로드자 신뢰도', score(hold.userReliabilityScore)],
       [banner.timeLabel, dateTime(hold.heldAt)]
     ].map(function (item) {

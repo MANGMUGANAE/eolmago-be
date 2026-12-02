@@ -21,7 +21,7 @@ public class AdminDealPostPreviewResponseDto {
   private Integer commentCount; //댓글수
 
   private Long reportCount; //누적 신고 건수
-  private Long dealReliabilityScore; //핫딜 신뢰도 지수
+  private Long dealReliabilityScore; //블라인드 점수
 
   private DealPostStatus dealPostStatus;
   private Boolean deleted; //삭제된 글인지 여부

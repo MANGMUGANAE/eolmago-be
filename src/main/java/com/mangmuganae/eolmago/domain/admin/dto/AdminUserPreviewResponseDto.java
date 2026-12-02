@@ -20,7 +20,7 @@ public class AdminUserPreviewResponseDto {
   private JjandolRank jjandolRank;
   private Role role;
 
-  @Schema(description = "사용자 신뢰도 지수입니다. 값이 낮을수록 신뢰하기 어려운 회원입니다.")
+  @Schema(description = "사용자 신뢰도입니다. 값이 낮을수록 신뢰하기 어려운 회원입니다.")
   private Double userReliabilityScore;
 
   private Integer reportedCount; //누적 신고받은 횟수

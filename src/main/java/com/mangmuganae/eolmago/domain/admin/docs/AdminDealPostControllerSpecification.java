@@ -34,7 +34,7 @@ public interface AdminDealPostControllerSpecification {
 
           보류 사유는 저장되지 않으므로 내려주지 않습니다.
           대신 보류 판단에 사용된 누적 신고 건수(reportCount), 비추천 수(dislikeCount),
-          핫딜 신뢰도 지수(dealReliabilityScore), 보류 일시(heldAt)를 내려줍니다.
+          블라인드 점수(dealReliabilityScore), 보류 일시(heldAt)를 내려줍니다.
           """,
       parameters = {
           @Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "Bearer 액세스 토큰",
@@ -139,7 +139,7 @@ public interface AdminDealPostControllerSpecification {
 
           보류 사유는 저장되지 않으므로 내려주지 않습니다.
           holdInfo 에 보류 판단에 사용된 누적 신고 건수, 추천 / 비추천 수,
-          핫딜 신뢰도 지수, 업로드자 신뢰도 지수, 보류 일시가 담깁니다.
+          블라인드 점수, 업로드자 신뢰도, 보류 일시가 담깁니다.
           """,
       parameters = {
           @Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "Bearer 액세스 토큰",
@@ -248,7 +248,7 @@ public interface AdminDealPostControllerSpecification {
           - 해당 글의 신고 내역을 모두 삭제합니다.
           - 추천 수와 비추천 수를 0 으로 초기화합니다.
           - 핫딜 상태를 ACTIVE 로 바꿉니다.
-          - 핫딜 신뢰도 지수를 0 으로 초기화합니다.
+          - 블라인드 점수를 0 으로 초기화합니다.
           """,
       parameters = {
           @Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "Bearer 액세스 토큰",

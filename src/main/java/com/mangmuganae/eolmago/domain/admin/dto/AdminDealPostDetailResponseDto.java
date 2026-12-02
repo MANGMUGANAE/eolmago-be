@@ -62,8 +62,8 @@ public class AdminDealPostDetailResponseDto {
     private Long reportCount; //누적 신고 건수
     private Long likeCount; //추천 수
     private Long dislikeCount; //비추천 수
-    private Long dealReliabilityScore; //핫딜 신뢰도 지수
-    private Double userReliabilityScore; //업로드자 신뢰도 지수
+    private Long dealReliabilityScore; //블라인드 점수
+    private Double userReliabilityScore; //업로드자 신뢰도
     private LocalDateTime heldAt; //보류 일시
   }
 

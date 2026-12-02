@@ -27,7 +27,7 @@ public interface AdminUserControllerSpecification {
           회원 목록을 최근 가입순으로 조회합니다. keyword 를 보내면 닉네임으로 검색합니다.
           탈퇴한 회원은 조회되지 않습니다.
 
-          userReliabilityScore 는 사용자 신뢰도 지수이며 값이 낮을수록 신뢰하기 어려운 회원입니다.
+          userReliabilityScore 는 사용자 신뢰도이며 값이 낮을수록 신뢰하기 어려운 회원입니다.
           """,
       parameters = {
           @Parameter(in = ParameterIn.HEADER, name = "Authorization", description = "Bearer 액세스 토큰",
