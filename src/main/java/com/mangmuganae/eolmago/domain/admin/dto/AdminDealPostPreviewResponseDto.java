@@ -23,6 +23,10 @@ public class AdminDealPostPreviewResponseDto {
   private Long reportCount; //누적 신고 건수
   private Long dealReliabilityScore; //블라인드 점수
 
+  private Boolean linkVerified; //1단계 : 제휴/리워드 링크 여부 검증 통과
+  private Boolean reliabilityVerified; //2단계 : 업로드자 신뢰도 검증 통과
+  private Boolean advertisementVerified; //3단계 : 광고글 여부 검증 통과
+
   private DealPostStatus dealPostStatus;
   private Boolean deleted; //삭제된 글인지 여부
 
@@ -33,6 +37,7 @@ public class AdminDealPostPreviewResponseDto {
   private AdminDealPostPreviewResponseDto(Long dealPostId, String storeName, String productName,
       Integer productPrice, Long likeCount, Long dislikeCount, Long viewCount,
       Integer commentCount, Long reportCount, Long dealReliabilityScore,
+      Boolean linkVerified, Boolean reliabilityVerified, Boolean advertisementVerified,
       DealPostStatus dealPostStatus, Boolean deleted, String thumbnailImageUrl,
       LocalDateTime heldAt) {
 
@@ -46,6 +51,9 @@ public class AdminDealPostPreviewResponseDto {
     this.commentCount = commentCount;
     this.reportCount = reportCount;
     this.dealReliabilityScore = dealReliabilityScore;
+    this.linkVerified = linkVerified;
+    this.reliabilityVerified = reliabilityVerified;
+    this.advertisementVerified = advertisementVerified;
     this.dealPostStatus = dealPostStatus;
     this.deleted = deleted;
     this.thumbnailImageUrl = thumbnailImageUrl;
@@ -54,7 +62,7 @@ public class AdminDealPostPreviewResponseDto {
 
   /**
    * 판매처를 선택하지 않고 올린 글이 있으므로 storeName 은 null 일 수 있습니다.
-   * 보류 사유는 저장되지 않으므로 내려주지 않습니다.
+   * 보류 사유는 저장되지 않지만, 3단계 검증 통과 여부로 어느 단계에서 막혔는지는 확인할 수 있습니다.
    */
   public static AdminDealPostPreviewResponseDto of(DealPost dealPost, String thumbnailImageUrl,
       long reportCount) {
@@ -70,6 +78,9 @@ public class AdminDealPostPreviewResponseDto {
         .commentCount(dealPost.getCommentCount())
         .reportCount(reportCount)
         .dealReliabilityScore(dealPost.getDealReliabilityScore())
+        .linkVerified(dealPost.getLinkVerified())
+        .reliabilityVerified(dealPost.getReliabilityVerified())
+        .advertisementVerified(dealPost.getAdvertisementVerified())
         .dealPostStatus(dealPost.getDealPostStatus())
         .deleted(dealPost.isDeleted())
         .thumbnailImageUrl(thumbnailImageUrl)

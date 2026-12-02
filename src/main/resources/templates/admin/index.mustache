@@ -134,6 +134,9 @@
   .hold-grid { display: grid; gap: 14px 24px; margin: 0; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
   .hold-grid dt { font-size: 11px; font-weight: 700; color: var(--text-subtle); }
   .hold-grid dd { margin: 4px 0 0; font-size: 15px; font-weight: 800; }
+  .hold-grid.verification { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .hold-grid dd.pass { color: var(--low); }
+  .hold-grid dd.fail { color: var(--high); }
 
   .detail-store { font-size: 12px; font-weight: 700; color: var(--text-subtle); margin-top: 24px; }
   .detail-title { font-size: 20px; font-weight: 800; line-height: 28px; margin: 4px 0 2px; }
@@ -362,6 +365,13 @@
     return names[rank] || '등급 없음';
   }
 
+  //업로드 글은 아래 3단계를 모두 통과해야 게시됩니다.
+  var VERIFICATION_STEPS = [
+    { field: 'linkVerified', label: '링크 검증' },
+    { field: 'reliabilityVerified', label: '업로드자 신뢰도 검증' },
+    { field: 'advertisementVerified', label: '광고글 검증' }
+  ];
+
   //블라인드 점수는 높을수록 위험합니다.
   function dealReliabilityLevel(value) {
     if (number(value) >= 20) {
@@ -572,8 +582,24 @@
       + '<span class="' + dealReliabilityLevel(dealPost.dealReliabilityScore) + '">'
       + '블라인드 점수 ' + number(dealPost.dealReliabilityScore) + '</span>'
       + '<span class="sep">|</span><span>' + timeAgo(dealPost.heldAt) + '</span>'
+      + failedVerifications(dealPost)
       + '</div>'
       + '</div></article>';
+  }
+
+  //3단계 검증 중 하나라도 통과하지 못하면 글이 게시되지 않습니다. 통과하지 못한 단계만 표시합니다.
+  function failedVerifications(dealPost) {
+    var failed = VERIFICATION_STEPS.filter(function (step) {
+      return dealPost[step.field] !== true;
+    });
+
+    if (failed.length === 0) {
+      return '';
+    }
+
+    return '<span class="sep">|</span>' + failed.map(function (step) {
+      return '<span class="high">' + step.label + ' 미통과</span>';
+    }).join('');
   }
 
   /* ===== 핫딜 상세 ===== */
@@ -608,6 +634,13 @@
       return '<div><dt>' + item[0] + '</dt><dd>' + escapeHtml(item[1]) + '</dd></div>';
     }).join('');
 
+    var verificationItems = VERIFICATION_STEPS.map(function (step, index) {
+      var passed = hold[step.field] === true;
+      return '<div><dt>' + (index + 1) + '단계 ' + step.label + '</dt>'
+        + '<dd class="' + (passed ? 'pass' : 'fail') + '">' + (passed ? '통과' : '미통과') + '</dd>'
+        + '</div>';
+    }).join('');
+
     var images = (dealPost.imageFileUrlList || []).map(function (url) {
       return '<img src="' + escapeHtml(url) + '" alt="">';
     }).join('');
@@ -640,6 +673,7 @@
     el('detailBody').innerHTML = '<section class="hold">'
       + '<p class="hold-title ' + banner.tone + '">' + banner.title + '</p>'
       + '<dl class="hold-grid">' + holdItems + '</dl>'
+      + '<dl class="hold-grid verification">' + verificationItems + '</dl>'
       + '</section>'
       + '<div class="detail-store">' + escapeHtml(dealPost.storeName || '판매처 미등록') + '</div>'
       + '<h2 class="detail-title">' + escapeHtml(dealPost.productName) + '</h2>'

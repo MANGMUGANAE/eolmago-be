@@ -55,7 +55,7 @@ public class AdminDealPostDetailResponseDto {
   @Builder
   @Schema(name = "AdminDealPostHoldInfo", description = """
       보류 사유는 저장되지 않으므로 내려주지 않습니다.
-      대신 보류 판단에 사용된 지표와 보류 일시를 내려줍니다.
+      대신 보류 판단에 사용된 지표와 3단계 검증 통과 여부, 보류 일시를 내려줍니다.
       """)
   public static class HoldInfo {
 
@@ -64,6 +64,11 @@ public class AdminDealPostDetailResponseDto {
     private Long dislikeCount; //비추천 수
     private Long dealReliabilityScore; //블라인드 점수
     private Double userReliabilityScore; //업로드자 신뢰도
+
+    private Boolean linkVerified; //1단계 : 제휴/리워드 링크 여부 검증 통과
+    private Boolean reliabilityVerified; //2단계 : 업로드자 신뢰도 검증 통과
+    private Boolean advertisementVerified; //3단계 : 광고글 여부 검증 통과
+
     private LocalDateTime heldAt; //보류 일시
   }
 
@@ -112,6 +117,9 @@ public class AdminDealPostDetailResponseDto {
         .dislikeCount(dealPost.getDislikeCount())
         .dealReliabilityScore(dealPost.getDealReliabilityScore())
         .userReliabilityScore(uploader == null ? null : uploader.getUserReliabillityScore())
+        .linkVerified(dealPost.getLinkVerified())
+        .reliabilityVerified(dealPost.getReliabilityVerified())
+        .advertisementVerified(dealPost.getAdvertisementVerified())
         .heldAt(dealPost.getCreatedAt())
         .build();
 
