@@ -7,6 +7,8 @@ import com.mangmuganae.eolmago.domain.dealpost.entity.DealPostStatus;
 import com.mangmuganae.eolmago.domain.dealpost.repository.DealPostRepository;
 import com.mangmuganae.eolmago.domain.imagefile.entity.ImageFile;
 import com.mangmuganae.eolmago.domain.imagefile.repository.ImageFileRepository;
+import com.mangmuganae.eolmago.domain.notification.config.NotificationWaitingManage;
+import com.mangmuganae.eolmago.domain.notification.dto.NotificationWaitingObject;
 import com.mangmuganae.eolmago.domain.store.entity.Store;
 import com.mangmuganae.eolmago.domain.store.repository.StoreRepository;
 import com.mangmuganae.eolmago.domain.user.entity.User;
@@ -61,6 +63,7 @@ public class DealPostCrawlRegistrar {
   private final UserRepository userRepository;
   private final CategoryRepository categoryRepository;
   private final StoreRepository storeRepository;
+  private final NotificationWaitingManage notificationWaitingManage;
 
   /**
    * 핫딜 글과 본문 이미지를 한 트랜잭션으로 저장합니다. 3단계 검증은 통과 상태(1)로 저장합니다.
@@ -75,13 +78,16 @@ public class DealPostCrawlRegistrar {
       return false;
     }
 
+    Category category = categoryOf(crawled.categoryName());
+    String keyword = crawled.productName();
+
     DealPost dealPost = DealPost.createHold(
         crawled.purchaseLink(),
         crawled.productName(),
         crawled.productPrice(),
         crawled.content(),
         uploader,
-        categoryOf(crawled.categoryName()),
+        category,
         storeOf(crawled.storeName())
     );
 
@@ -97,6 +103,16 @@ public class DealPostCrawlRegistrar {
     DealPost saved = dealPostRepository.save(dealPost);
 
     saveImageFiles(crawled.imageUrls(), saved);
+
+    // 알림 처리
+    NotificationWaitingObject notificationWaitingObject = NotificationWaitingObject.builder()
+        .category(category)
+        .keyword(keyword)
+        .dealPost(saved)
+        .user(uploader)
+        .build();
+
+    notificationWaitingManage.add(notificationWaitingObject);
 
     return true;
   }
